@@ -1,7 +1,11 @@
 function renderChangelogPage() {
   stopSpeechSynthesis();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
   const app = document.getElementById('app');
   if (!app) return;
+  app.scrollTop = 0;
 
   // FASE 2: LLISTA INVERSA (LA MÉS RECENT A DALT DE TOT)
   const phase2Versions = [
@@ -596,6 +600,10 @@ function renderChangelogPage() {
       </section>
     </div>
   `;
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+  if (app) app.scrollTop = 0;
 }
 
 function renderLogin() {
