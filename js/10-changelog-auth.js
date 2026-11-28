@@ -10,10 +10,25 @@ function renderChangelogPage() {
   // FASE 2: LLISTA INVERSA (LA MÉS RECENT A DALT DE TOT)
   const phase2Versions = [
     {
+      version: "v0.48.0",
+      date: "Novembre 2026",
+      badge: "Viqui-Aventura: Xarxa de coneixement connectada",
+      isCurrent: true,
+      summary: "Interconnexió global dels glossaris de totes les lectures en un índex unificat de coneixement. Navegació interactiva d'estil Viquipèdia dins la bafarada flotant amb historial de retorn (glossaryHistoryStack), resolució intel·ligent amb prioritat local/global i suggeriment de lectures relacionades mitjançant xips clicables.",
+      highlights: [
+        "<strong>Índex Global del Glossari (buildGlobalGlossaryIndex):</strong> Creació d'un índex unificat que recull tots els termes del glossari de totes les lectures disponibles, preservant definició, imatge, ID de lectura d'origen i xarxa de lectures relacionades.",
+        "<strong>Prioritat de resolució i etiqueta «Glossari global»:</strong> Quan un alumne consulta una paraula o llegeix el text, la cerca busca primer al glossari de la lectura actual i, si no hi és, consulta automàticament el Glossari Global identificant-lo amb una discreta etiqueta visual «Glossari global» a la bafarada.",
+        "<strong>Navegació Wiki integrada a la bafarada:</strong> En renderitzar la definició dins la bafarada flotant, es detecten automàticament altres termes existents al Glossari Global (excloent el terme actiu) i es transformen en enllaços clicables.",
+        "<strong>Pila d'historial (glossaryHistoryStack):</strong> En clicar un concepte dins la bafarada, s'obre la nova definició a la mateixa bafarada i s'afegeix un botó compacte «← Tornar a [terme anterior]» que permet retrocedir pas a pas.",
+        "<strong>Lectures relacionades:</strong> A la part inferior de la bafarada flotant, si el terme apareix en altres lectures (diferents de la que s'està llegint), es mostra una secció «📖 Lectures relacionades» amb xips clicables que tanquen la bafarada i obren directament aquella lectura amb desplaçament a dalt de tot.",
+        "<strong>Compatibilitat total:</strong> Respecta l'arquitectura modular existent, la síntesi de veu (TTS), el subratllador fluorescent i el mode dislèxia."
+      ]
+    },
+    {
       version: "v0.47.2",
       date: "Novembre 2026",
       badge: "Glossari Visual amb Targeta Flotant (Bafarada)",
-      isCurrent: true,
+      isCurrent: false,
       summary: "Camp opcional d'imatge al glossari de l'editor, targeta flotant centrada (bafarada) en clicar una paraula del vocabulari dins el text per consultar la definició i la imatge sense perdre el fil de lectura, i glossari visual amb imatges al peu de la lectura. Ara reconeix plurals i flexions.",
       highlights: [
         "<strong>Camp d'imatge al glossari de l'editor:</strong> Cada fila del glossari dins el formulari de crear/editar lectura incorpora un tercer camp opcional per a la URL d'una imatge il·lustrativa, amb miniatura de previsualització en temps real i compatibilitat total amb les lectures existents que no en tinguin.",
@@ -573,7 +588,7 @@ function renderChangelogPage() {
           <p class="text-xs md:text-sm text-slate-500 mt-1">Evolució completa de Lectura Aventura — Fase 2 i Fase 1</p>
         </div>
         <span class="text-xs font-mono font-bold bg-amber-100 text-amber-900 px-3.5 py-1.5 rounded-xl border border-amber-300 self-start sm:self-center shadow-2xs">
-          Versió Actual: v0.47.2
+          Versió Actual: v0.48.0
         </span>
       </div>
 
