@@ -6,10 +6,24 @@ function renderChangelogPage() {
   // FASE 2: LLISTA INVERSA (LA MÉS RECENT A DALT DE TOT)
   const phase2Versions = [
     {
+      version: "v0.47.1",
+      date: "Novembre 2026",
+      badge: "Glossari Visual amb Targeta Flotant (Bafarada)",
+      isCurrent: true,
+      summary: "Camp opcional d'imatge al glossari de l'editor, targeta flotant centrada (bafarada) en clicar una paraula del vocabulari dins el text per consultar la definició i la imatge sense perdre el fil de lectura, i glossari visual amb imatges al peu de la lectura.",
+      highlights: [
+        "<strong>Camp d'imatge al glossari de l'editor:</strong> Cada fila del glossari dins el formulari de crear/editar lectura incorpora un tercer camp opcional per a la URL d'una imatge il·lustrativa, amb miniatura de previsualització en temps real i compatibilitat total amb les lectures existents que no en tinguin.",
+        "<strong>Targeta flotant (Bafarada) en clicar una paraula del glossari:</strong> En lloc de desplaçar-se al peu de pàgina, en fer clic sobre qualsevol paraula del glossari dins el text o les preguntes s'obre un modal compacte centrat amb el terme destacat, la imatge (si en té, ben enquadrada i clicable per ampliar) i la definició, amb botó de tancar (✕) i tancament en clicar fora per continuar llegint sense perdre el fil.",
+        "<strong>Glossari visual al peu de la lectura:</strong> La secció de Glossari al final de la lectura mostra la imatge de cada terme al costat de la seva definició quan n'hi ha, conservant el disseny net original quan no en té.",
+        "<strong>Compatibilitat íntegra:</strong> El retolador fluorescent, el mode dislèxia (OpenDyslexic) i la lectura en veu alta (TTS) funcionen exactament igual amb la nova funcionalitat del glossari visual.",
+        "<strong>Retrocompatibilitat Firestore:</strong> Les lectures existents sense camp image al glossari segueixen funcionant perfectament; el camp s'afegeix només quan el docent el proporciona."
+      ]
+    },
+    {
       version: "v0.47.0",
       date: "Novembre 2026",
-      badge: "Versió Actual · La Lectura del Dia — Repte x3 Punts",
-      isCurrent: true,
+      badge: "La Lectura del Dia — Repte x3 Punts",
+      isCurrent: false,
       summary: "Bàner destacat de «🔥 La Lectura del Dia · Repte x3 Punts» a la part superior del catàleg, amb selecció automàtica de la lectura protagonista (prioritat a publicacions recents <36h o selecció determinista per data), multiplicador x3 de punts en completar el repte del dia per primera vegada i opció d'admin per fixar la lectura manualment.",
       highlights: [
         "<strong>Selecció automàtica de la Lectura del Dia:</strong> Prioritat 1: lectura publicada en les últimes 36 h (la més recent); prioritat 2: selecció determinista per hash de la data (YYYY-MM-DD) perquè tots els usuaris vegin la mateixa lectura durant tot el dia sense escriure res a Firestore.",
@@ -541,7 +555,7 @@ function renderChangelogPage() {
           <p class="text-xs md:text-sm text-slate-500 mt-1">Evolució completa de Lectura Aventura — Fase 2 i Fase 1</p>
         </div>
         <span class="text-xs font-mono font-bold bg-amber-100 text-amber-900 px-3.5 py-1.5 rounded-xl border border-amber-300 self-start sm:self-center shadow-2xs">
-          Versió Actual: v0.47.0
+          Versió Actual: v0.47.1
         </span>
       </div>
 
