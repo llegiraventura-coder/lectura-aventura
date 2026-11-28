@@ -209,6 +209,8 @@ Respon ÚNICAMENT amb un objecte JSON vàlid amb aquest format exacte:
     let classroomTableViewMode = 'assigned'; // 'assigned' | 'all'
     let teacherAssignedReadingsMap = {}; // groupName -> array of reading IDs
     let userAssignedReadings = []; // for students: array of assigned reading IDs
+    let userDailyChallengeDate = ""; // Data local YYYY-MM-DD del darrer repte diari completat
+    let activeDailyChallengeConfig = null;
 
     function getGroupAssignedReadings(groupName) {
       if (!groupName) return [];
@@ -673,4 +675,138 @@ Respon ÚNICAMENT amb un objecte JSON vàlid amb aquest format exacte:
       else if (theme === 'dark') box.classList.add('bg-dark-mode');
       else box.classList.add('bg-slate-50', 'text-slate-700');
     }
+
+    // ==========================================
+    // LA LECTURA DEL DIA · REPTE x3 PUNTS (v0.47.0)
+    // ==========================================
+
+    function getTodayDateString() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function getReadingTimestamp(item) {
+      if (!item) return 0;
+      const c = item.createdAt;
+      if (c && typeof c.toMillis === 'function') return c.toMillis();
+      if (c && typeof c.toDate === 'function') return c.toDate().getTime();
+      if (c instanceof Date) return c.getTime();
+      if (typeof c === 'number') return c;
+      if (typeof c === 'string') {
+        const t = Date.parse(c);
+        if (!isNaN(t)) return t;
+      }
+      if (item.createdAtIso) {
+        const t = Date.parse(item.createdAtIso);
+        if (!isNaN(t)) return t;
+      }
+      return 0;
+    }
+
+    function hashStringToInt(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return Math.abs(hash);
+    }
+
+    function getDailyChallengeReading(readingsList) {
+      if (!readingsList || !Array.isArray(readingsList) || readingsList.length === 0) {
+        if (window.currentDailyChallengeReading && window.currentDailyChallengeDate === getTodayDateString()) {
+          return window.currentDailyChallengeReading;
+        }
+        if (window.cachedCatalogDocs && Array.isArray(window.cachedCatalogDocs) && window.cachedCatalogDocs.length > 0) {
+          readingsList = window.cachedCatalogDocs;
+        } else {
+          return null;
+        }
+      }
+
+      const normalized = [];
+      for (let i = 0; i < readingsList.length; i++) {
+        const item = readingsList[i];
+        if (!item) continue;
+        if (typeof item.data === 'function') {
+          const d = item.data() || {};
+          normalized.push(Object.assign({}, d, { id: item.id }));
+        } else {
+          normalized.push(item);
+        }
+      }
+      if (normalized.length === 0) return null;
+
+      const todayStr = getTodayDateString();
+
+      // Prioritat 1 (Docent/Admin): Configuració destacada guardada a config/daily_challenge o marcatge explícit
+      const activeCfg = window.activeDailyChallengeConfig || activeDailyChallengeConfig;
+      if (activeCfg && (activeCfg.date === todayStr || !activeCfg.date)) {
+        const targetId = activeCfg.readingId || activeCfg.id;
+        if (targetId) {
+          const found = normalized.find(function(r) { return r.id === targetId; });
+          if (found) {
+            window.currentDailyChallengeReading = found;
+            window.currentDailyChallengeDate = todayStr;
+            return found;
+          }
+        }
+      }
+
+      const explicitFeatured = normalized.find(function(r) {
+        return r.featuredDate === todayStr ||
+               r.dailyChallengeDate === todayStr ||
+               r.isDailyFeatured === todayStr ||
+               (r.isDailyFeatured === true && r.featuredDate === todayStr);
+      });
+      if (explicitFeatured) {
+        window.currentDailyChallengeReading = explicitFeatured;
+        window.currentDailyChallengeDate = todayStr;
+        return explicitFeatured;
+      }
+
+      // Prioritat 2: Publicada en les últimes 36 hores (createdAt) -> La més recent
+      const THIRTY_SIX_HOURS_MS = 36 * 60 * 60 * 1000;
+      const nowMs = Date.now();
+      const recentCandidates = [];
+      for (let j = 0; j < normalized.length; j++) {
+        const r = normalized[j];
+        const ts = getReadingTimestamp(r);
+        if (ts > 0 && (nowMs - ts) <= THIRTY_SIX_HOURS_MS && (nowMs - ts) >= 0) {
+          recentCandidates.push({ item: r, ts: ts });
+        }
+      }
+
+      if (recentCandidates.length > 0) {
+        recentCandidates.sort(function(a, b) { return b.ts - a.ts; });
+        const selectedRecent = recentCandidates[0].item;
+        window.currentDailyChallengeReading = selectedRecent;
+        window.currentDailyChallengeDate = todayStr;
+        return selectedRecent;
+      }
+
+      // Prioritat 3: Determinista a partir de la data d'avui (YYYY-MM-DD en hora local)
+      const stableList = normalized.slice().sort(function(a, b) {
+        const numA = a.readingNumber !== undefined ? a.readingNumber : 0;
+        const numB = b.readingNumber !== undefined ? b.readingNumber : 0;
+        if (numA !== numB) return numA - numB;
+        return String(a.id || '').localeCompare(String(b.id || ''));
+      });
+
+      const langKey = (typeof currentLang !== 'undefined' && currentLang === 'en') ? '_en' : '_ca';
+      const hash = hashStringToInt(todayStr + langKey);
+      const selectedIndex = hash % stableList.length;
+      const chosen = stableList[selectedIndex];
+
+      window.currentDailyChallengeReading = chosen;
+      window.currentDailyChallengeDate = todayStr;
+      return chosen;
+    }
+
+    window.getTodayDateString = getTodayDateString;
+    window.getDailyChallengeReading = getDailyChallengeReading;
+
 

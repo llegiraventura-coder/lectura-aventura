@@ -6,10 +6,25 @@ function renderChangelogPage() {
   // FASE 2: LLISTA INVERSA (LA MÉS RECENT A DALT DE TOT)
   const phase2Versions = [
     {
+      version: "v0.47.0",
+      date: "Novembre 2026",
+      badge: "Versió Actual · La Lectura del Dia — Repte x3 Punts",
+      isCurrent: true,
+      summary: "Bàner destacat de «🔥 La Lectura del Dia · Repte x3 Punts» a la part superior del catàleg, amb selecció automàtica de la lectura protagonista (prioritat a publicacions recents <36h o selecció determinista per data), multiplicador x3 de punts en completar el repte del dia per primera vegada i opció d'admin per fixar la lectura manualment.",
+      highlights: [
+        "<strong>Selecció automàtica de la Lectura del Dia:</strong> Prioritat 1: lectura publicada en les últimes 36 h (la més recent); prioritat 2: selecció determinista per hash de la data (YYYY-MM-DD) perquè tots els usuaris vegin la mateixa lectura durant tot el dia sense escriure res a Firestore.",
+        "<strong>Bàner destacat al catàleg (bilingüe CA/EN):</strong> Targeta visual compacta just a sobre de la barra de filtres amb el distintiu ⚡ TRIPLE DE PUNTS (x3), el codi #CL, el títol, el nivell, la durada i el botó principal «Acceptar Repte (x3)».",
+        "<strong>Estat «Completat» per a l'usuari:</strong> Si l'usuari ja ha fet el repte del dia, el bàner mostra ✅ Repte d'avui completat! (+3x aconseguit) i el botó passa a «Revisar lectura» sense reclamar el multiplicador.",
+        "<strong>Multiplicador x3 a la correcció del qüestionari:</strong> Quan un alumne o adult (no docent en mode vista prèvia) finalitza la lectura del dia per primera vegada, earnedPoints = earnedPoints × 3, es desa lastDailyChallengeDate al perfil Firestore i apareix una insígnia de celebració 🔥 Bonificació Repte del Dia aplicada: Punts x3! a la pantalla de resultats.",
+        "<strong>Opció d'administrador per fixar la Lectura del Dia:</strong> L'admin pot forçar qualsevol lectura com a «Repte del Dia» manualment des de cada targeta del catàleg (es desa a config/daily_challenge a Firestore amb prioritat màxima).",
+        "<strong>Distintiu «Repte x3» a les targetes del catàleg:</strong> Les targetes de la lectura del dia mostren una pastilla de foc 🔥 Repte x3 per facilitar-ne la identificació visual."
+      ]
+    },
+    {
       version: "v0.46.1",
       date: "Novembre 2026",
-      badge: "Versió Actual · Edició i Reordenació de Carpetes / Situacions d'Aprenentatge",
-      isCurrent: true,
+      badge: "Edició i Reordenació de Carpetes / Situacions d'Aprenentatge",
+      isCurrent: false,
       summary: "Nou modal d'edició completa de Carpetes i Situacions d'Aprenentatge (SA) per modificar metadades, reordenar la seqüència didàctica i afegir o treure lectures del catàleg.",
       highlights: [
         "<strong>Edició completa de metadades:</strong> Botó «Editar» tant a la llista de carpetes del docent com dins la vista de cada carpeta per actualitzar el títol, la descripció i el nivell educatiu.",
@@ -526,7 +541,7 @@ function renderChangelogPage() {
           <p class="text-xs md:text-sm text-slate-500 mt-1">Evolució completa de Lectura Aventura — Fase 2 i Fase 1</p>
         </div>
         <span class="text-xs font-mono font-bold bg-amber-100 text-amber-900 px-3.5 py-1.5 rounded-xl border border-amber-300 self-start sm:self-center shadow-2xs">
-          Versió Actual: v0.46.1
+          Versió Actual: v0.47.0
         </span>
       </div>
 

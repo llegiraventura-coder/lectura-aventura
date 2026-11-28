@@ -45,6 +45,7 @@ if (auth) {
       userTeacherGroups = [];
       selectedClassroomFilter = "all";
       filterMyLectures = false;
+      userDailyChallengeDate = "";
     }
     renderNav();
     if (!isInitialRouteDone || user) {
@@ -90,6 +91,7 @@ async function loadUserData() {
       userTeacherUid = data.teacherUid || "";
       userClassGroup = data.classGroup || "";
       userTeacherGroups = Array.isArray(data.teacherGroups) ? data.teacherGroups : [];
+      userDailyChallengeDate = data.lastDailyChallengeDate || data.userDailyChallengeDate || "";
       teacherAssignedReadingsMap = Object.assign({}, data.teacherAssignedReadings || data.assignedReadingsByGroup || {});
       userAssignedReadings = Array.isArray(data.assignedReadings) ? data.assignedReadings : [];
       if (userTeacherUid && userClassGroup) {
@@ -229,7 +231,7 @@ function updateFooterLang() {
   const tagline = document.getElementById('footer-tagline');
   const changelog = document.getElementById('footer-changelog-label');
   if (tagline) tagline.textContent = '\u00a9 Lectura Aventura \u2014 ' + (isEn() ? 'Reading Comprehension Educational Platform' : 'Plataforma Educativa de Compresi\u00f3 Lectora');
-  if (changelog) changelog.textContent = 'v0.46.1 \u2014 ' + (isEn() ? 'Version history' : 'Historial de versions');
+  if (changelog) changelog.textContent = 'v0.47.0 \u2014 ' + (isEn() ? 'Version history' : 'Historial de versions');
 }
 
 function setAppLanguage(lang) {

@@ -261,9 +261,22 @@ async function renderReader(docId) {
                 <i class="fa-solid fa-chalkboard-user text-sky-600"></i> ${isEn() ? 'Classroom group session (No points)' : "Sessió col·lectiva a l'aula (Sense punts)"}
               </span>
             ` : `
-              <span class="text-xs bg-amber-100 text-amber-900 border border-amber-300 font-extrabold px-3 py-1 rounded-lg shrink-0">
-                🏆 ${ptsPerQuestion} ${ptsPerQuestion === 1 ? 'pt' : 'pts'} ${isEn() ? 'per correct answer (Max: ' : 'per encert (Màx: '}${maxPoints} PTS)
-              </span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs bg-amber-100 text-amber-900 border border-amber-300 font-extrabold px-3 py-1 rounded-lg shrink-0">
+                  🏆 ${ptsPerQuestion} ${ptsPerQuestion === 1 ? 'pt' : 'pts'} ${isEn() ? 'per correct answer (Max: ' : 'per encert (Màx: '}${maxPoints} PTS)
+                </span>
+                ${(function() {
+                  const dR = getDailyChallengeReading();
+                  const isDaily = dR && dR.id === docId;
+                  const isDone = currentUser && userDailyChallengeDate === getTodayDateString();
+                  if (isDaily && !isDone) {
+                    return '<span class="text-xs bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black px-2.5 py-1 rounded-lg shrink-0 flex items-center gap-1 shadow-xs animate-pulse"><i class="fa-solid fa-fire text-yellow-200"></i> ' + (isEn() ? '🔥 Daily Challenge: 3x Points!' : '🔥 Repte del Dia: Triple de punts (x3)!') + '</span>';
+                  } else if (isDaily && isDone) {
+                    return '<span class="text-xs bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold px-2.5 py-1 rounded-lg shrink-0 flex items-center gap-1"><i class="fa-solid fa-circle-check text-emerald-600"></i> ' + (isEn() ? '✅ Daily Challenge completed!' : '✅ Repte del Dia completat!') + '</span>';
+                  }
+                  return '';
+                })()}
+              </div>
             `}
           </div>
 
@@ -733,8 +746,8 @@ async function submitQuiz(e, docId, pointsPerQuestion) {
   }
 
   score = Math.round(score * 10) / 10;
-  const newQuizPoints = Math.round(score * pointsPerQuestion * 10) / 10;
-  const maxPossiblePoints = total * pointsPerQuestion;
+  let earnedPoints = Math.round(score * pointsPerQuestion * 10) / 10;
+  let maxPossiblePoints = total * pointsPerQuestion;
 
   // En Mode Projecció a l'Aula no s'escriu res a Firestore ni se sumen punts al perfil docent
   if (isClassroomProjectionMode) {
@@ -744,14 +757,25 @@ async function submitQuiz(e, docId, pointsPerQuestion) {
 
   // Mode Vista Prèvia Docent: no s'escriuen punts ni lectures completades ni medalles d'alumne a Firestore
   if (isUserAdminOrCreator()) {
-    renderFeedbackModal(score, total, newQuizPoints, maxPossiblePoints, 0, stats, allQuestionFeedbackItems, true);
+    renderFeedbackModal(score, total, earnedPoints, maxPossiblePoints, 0, stats, allQuestionFeedbackItems, true, false);
     return;
   }
+
+  const todayStr = getTodayDateString();
+  let dailyReading = getDailyChallengeReading();
+  if (!dailyReading && db) {
+    try {
+      const snap = await db.collection(getReadingsCollection()).get();
+      dailyReading = getDailyChallengeReading(snap.docs);
+    } catch (e) {}
+  }
+  const isDailyReading = !!(dailyReading && dailyReading.id === docId);
 
   let localScores = {};
   let localTaxStats = { literal: 0, inferential: 0, figurative: 0, opinion: 0, creative: 0 };
   let localHasImproved = userHasImprovedScore;
   let wasAlreadyCompleted = userCompletedReadings.includes(docId);
+  let localLastDailyChallengeDate = userDailyChallengeDate || "";
 
   try {
     const userDoc = await db.collection("users").doc(currentUser.uid).get();
@@ -763,9 +787,22 @@ async function submitQuiz(e, docId, pointsPerQuestion) {
       if (Array.isArray(uData.completedReadings) && uData.completedReadings.includes(docId)) {
         wasAlreadyCompleted = true;
       }
+      if (uData.lastDailyChallengeDate) {
+        localLastDailyChallengeDate = uData.lastDailyChallengeDate;
+      }
     }
   } catch (err) {}
 
+  let isDailyBonusApplied = false;
+  if (isDailyReading && localLastDailyChallengeDate !== todayStr) {
+    earnedPoints = Math.round(earnedPoints * 3 * 10) / 10;
+    maxPossiblePoints = maxPossiblePoints * 3;
+    isDailyBonusApplied = true;
+    localLastDailyChallengeDate = todayStr;
+    userDailyChallengeDate = todayStr;
+  }
+
+  const newQuizPoints = earnedPoints;
   const previousQuizPoints = localScores[docId] || 0;
   let pointsToAdd = 0;
 
@@ -813,7 +850,8 @@ async function submitQuiz(e, docId, pointsPerQuestion) {
       wpm: calculatedWpm,
       readingSeconds: finalReadingSeconds,
       wordCount: silentReadingWordCount,
-      completedAt: new Date().toISOString()
+      completedAt: new Date().toISOString(),
+      dailyChallengeBonus: isDailyBonusApplied
     };
   } else if (prevHist && (prevHist.wpm === undefined || prevHist.wpm === null) && calculatedWpm !== null) {
     prevHist.wpm = calculatedWpm;
@@ -834,23 +872,28 @@ async function submitQuiz(e, docId, pointsPerQuestion) {
     } catch(cErr) {}
   }
 
+  const userUpdatePayload = {
+    points: userPoints,
+    completedReadings: userCompletedReadings,
+    scores: localScores,
+    taxonomyStats: localTaxStats,
+    hasImprovedScore: localHasImproved,
+    readingHistory: localReadingHistory
+  };
+  if (isDailyBonusApplied) {
+    userUpdatePayload.lastDailyChallengeDate = todayStr;
+  }
+
   try {
-    await db.collection("users").doc(currentUser.uid).set({
-      points: userPoints,
-      completedReadings: userCompletedReadings,
-      scores: localScores,
-      taxonomyStats: localTaxStats,
-      hasImprovedScore: localHasImproved,
-      readingHistory: localReadingHistory
-    }, { merge: true });
+    await db.collection("users").doc(currentUser.uid).set(userUpdatePayload, { merge: true });
   } catch (err) {}
 
   await loadUserData();
   renderNav();
-  renderFeedbackModal(score, total, newQuizPoints, maxPossiblePoints, pointsToAdd, stats, allQuestionFeedbackItems, false);
+  renderFeedbackModal(score, total, newQuizPoints, maxPossiblePoints, pointsToAdd, stats, allQuestionFeedbackItems, false, isDailyBonusApplied);
 }
 
-function renderFeedbackModal(score, total, newQuizPoints, maxPossiblePoints, pointsToAdd, stats, questionFeedbackItems, isTeacherPreview) {
+function renderFeedbackModal(score, total, newQuizPoints, maxPossiblePoints, pointsToAdd, stats, questionFeedbackItems, isTeacherPreview, isDailyBonusApplied) {
   const container = document.getElementById('feedback-modal-container');
   if (!container) return;
   questionFeedbackItems = questionFeedbackItems || [];
@@ -955,6 +998,18 @@ function renderFeedbackModal(score, total, newQuizPoints, maxPossiblePoints, poi
           <h3 class="text-xl font-black text-slate-800">${isEn() ? 'Reading Results' : 'Resultat de la Lectura'}</h3>
           <p class="text-xs text-slate-500">${isEn() ? 'You scored ' : 'Has aconseguit '}<strong>${score} ${isEn() ? 'out of ' : 'de '}${total}</strong> ${isEn() ? 'correct points' : "punts d'encert"} (${newQuizPoints}/${maxPossiblePoints} PTS)</p>
         </div>
+        ${isDailyBonusApplied ? `
+          <div class="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white p-3.5 rounded-2xl text-center shadow-lg border border-amber-300">
+            <div class="flex items-center justify-center gap-2 font-black text-xs sm:text-sm uppercase tracking-wide">
+              <i class="fa-solid fa-fire text-yellow-300 text-base"></i>
+              <span>${isEn() ? '🔥 Daily Challenge Bonus applied: 3x Points!' : '🔥 Bonificació Repte del Dia aplicada: Punts x3!'}</span>
+              <i class="fa-solid fa-bolt text-yellow-300 text-base"></i>
+            </div>
+            <p class="text-[11px] text-amber-100 font-medium mt-1">
+              ${isEn() ? "Congratulations! You completed today's challenge and earned triple points on this reading." : "Felicitats! Has superat el repte del dia i has aconseguit el triple de punts en aquesta lectura."}
+            </p>
+          </div>
+        ` : ''}
         ${isTeacherPreview ? `
           <div class="bg-amber-50 border border-amber-300 text-amber-900 text-xs px-3.5 py-2.5 rounded-xl text-center font-medium flex items-center justify-center gap-2">
             <i class="fa-solid fa-chalkboard-user text-amber-600"></i>

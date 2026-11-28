@@ -26,6 +26,99 @@ async function renderCatalog() {
 
     const adaptedParentsSet = new Set();
     const docsArray = snapshot.docs || [];
+    window.cachedCatalogDocs = docsArray;
+
+    if (db && !window.activeDailyChallengeConfigLoadedToday) {
+      try {
+        const cfgDoc = await withTimeout(db.collection("config").doc("daily_challenge").get(), 2000, "config repte diari");
+        if (cfgDoc.exists) {
+          window.activeDailyChallengeConfig = cfgDoc.data();
+          window.activeDailyChallengeConfigLoadedToday = true;
+        }
+      } catch (cfgErr) {}
+    }
+
+    const dailyReading = getDailyChallengeReading(docsArray);
+    const todayStr = getTodayDateString();
+    const isChallengeDoneToday = !!(currentUser && userDailyChallengeDate === todayStr);
+
+    let dailyBannerHTML = '';
+    if (dailyReading) {
+      const dailyReadingNum = dailyReading.readingNumber || 1;
+      const dailyReadingCode = formatReadingCode(dailyReadingNum);
+      const dailyLevel = getTranslatedLevel(dailyReading.level || '');
+      const dailyTime = dailyReading.estimatedTime || '10 min';
+      let dailyType = isEn() ? '📄 Short reading' : '📄 Lectura curta';
+      if (dailyReading.type === 'book') dailyType = isEn() ? '📖 Book' : '📖 Llibre';
+      else if (dailyReading.contentFormat === 'image') dailyType = isEn() ? '🖼️ Visual' : '🖼️ Visual';
+
+      dailyBannerHTML = `
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-900 text-white p-4 sm:p-5 shadow-lg border border-indigo-700/60">
+          <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="space-y-2 max-w-2xl">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider bg-white/15 text-amber-300 px-3 py-1 rounded-lg border border-amber-300/30">
+                  <i class="fa-solid fa-fire text-amber-400"></i>
+                  ${isEn() ? '🔥 Reading of the Day · 3x Points Challenge' : '🔥 La Lectura del Dia · Repte x3 Punts'}
+                </span>
+                ${isChallengeDoneToday ? `
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-white shadow-xs">
+                    <i class="fa-solid fa-circle-check"></i>
+                    ${isEn() ? "✅ Today's challenge completed! (+3x earned)" : "✅ Repte d'avui completat! (+3x aconseguit)"}
+                  </span>
+                ` : `
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-md uppercase tracking-wider animate-pulse">
+                    <i class="fa-solid fa-bolt text-slate-950"></i>
+                    ${isEn() ? '⚡ TRIPLE POINTS (x3)' : '⚡ TRIPLE DE PUNTS (x3)'}
+                  </span>
+                `}
+              </div>
+              
+              <div>
+                <div class="flex items-center gap-2 text-xs font-mono text-amber-300 font-bold">
+                  <span>${dailyReadingCode}</span>
+                  ${dailyReading.category ? `<span>•</span><span>${escapeHtmlAttr(getTranslatedCategory(dailyReading.category))}</span>` : ''}
+                </div>
+                <h2 class="text-base sm:text-lg md:text-xl font-black text-white leading-snug mt-0.5">
+                  ${escapeHtmlAttr(dailyReading.title || (isEn() ? 'Reading of the Day' : 'Lectura del Dia'))}
+                </h2>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+                <span class="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-lg">
+                  <i class="fa-solid fa-graduation-cap text-indigo-300"></i>
+                  <span>${dailyLevel || (isEn() ? 'All levels' : 'Tots els nivells')}</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-lg">
+                  <i class="fa-solid fa-clock text-amber-300"></i>
+                  <span>${dailyTime}</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-lg">
+                  <i class="fa-solid fa-bookmark text-rose-300"></i>
+                  <span>${dailyType}</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="w-full md:w-auto shrink-0 flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center md:items-end gap-2">
+              ${isChallengeDoneToday ? `
+                <button onclick="renderReader('${dailyReading.id}')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/15 hover:bg-white/25 text-white transition flex items-center justify-center gap-2 border border-white/20">
+                  <i class="fa-solid fa-book-open text-amber-300"></i>
+                  <span>${isEn() ? 'Review Reading' : 'Revisar lectura'}</span>
+                </button>
+              ` : `
+                <button onclick="renderReader('${dailyReading.id}')" class="w-full sm:w-auto px-5 py-3 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:from-amber-300 hover:via-orange-400 hover:to-rose-400 text-slate-950 shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-fire text-amber-950"></i>
+                  <span>${isEn() ? 'Accept Challenge (x3)' : 'Acceptar Repte (x3)'}</span>
+                  <i class="fa-solid fa-arrow-right text-xs"></i>
+                </button>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     if (userAssignedReadings && userAssignedReadings.length > 0) {
       docsArray.sort(function(a, b) {
         const aAssigned = userAssignedReadings.includes(a.id);
@@ -56,6 +149,8 @@ async function renderCatalog() {
             <button onclick="toggleMyLectures()" class="text-amber-700 hover:text-amber-900 underline text-xs">${isEn() ? 'Show all' : 'Mostrar-ho tot'}</button>
           </div>
         ` : ''}
+
+        ${dailyBannerHTML}
 
         <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -148,6 +243,7 @@ async function renderCatalog() {
         const readingNum = data.readingNumber || (totalDocsInDb - i);
         const readingCode = formatReadingCode(readingNum);
         const bookAuthorName = data.bookAuthor || '';
+        const isDailyChallengeCard = !!(dailyReading && dailyReading.id === docId);
 
         let currentLevel = data.level || '';
         if (currentLevel === 'Cicle Inicial') currentLevel = '1r cicle de primària';
@@ -245,6 +341,7 @@ async function renderCatalog() {
                 <div class="flex items-center gap-1.5 flex-wrap justify-end">
                   ${hasGlossary ? '<span class="text-[10px] bg-teal-100 text-teal-800 font-extrabold px-2 py-0.5 rounded-md border border-teal-200">' + (isEn() ? '📖 Vocabulary' : '📖 Vocabulari') + '</span>' : ''}
                   ${durationLabel ? '<span class="text-[10px] bg-slate-100 text-slate-700 font-extrabold px-2 py-0.5 rounded-md border border-slate-200">' + durationLabel + '</span>' : ''}
+                  ${isDailyChallengeCard ? '<span class="text-[10px] bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black px-2 py-0.5 rounded-md flex items-center gap-1 shadow-2xs"><i class="fa-solid fa-fire text-yellow-200"></i> ' + (isEn() ? 'Daily x3' : 'Repte x3') + '</span>' : ''}
                   ${isAssignedToUser ? `<span class="text-[10px] bg-emerald-600 text-white font-black px-2.5 py-0.5 rounded-md flex items-center gap-1 shadow-xs border border-emerald-700"><i class="fa-solid fa-bookmark"></i> ${isEn() ? "Assigned by class" : "Assignada per l'aula"}</span>` : ""}
                   <span class="text-[10px] bg-amber-100 text-amber-900 border border-amber-300 font-extrabold px-2.5 py-0.5 rounded-md shadow-xs">
                     🏆 ${totalPointsInGame} PTS
@@ -296,6 +393,7 @@ async function renderCatalog() {
               </div>
 
               ${canEdit ? '<button onclick="renderEditor(\'' + docId + '\')" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold py-1.5 rounded-xl text-xs transition flex items-center justify-center space-x-1.5"><i class="fa-solid fa-pen-to-square text-amber-600"></i><span>' + (isEn() ? 'Edit Reading' : 'Editar Lectura') + ' ' + ((isAdmin && !isAuthor) ? '(Admin)' : '') + '</span></button>' : ''}
+              ${isAdmin ? '<button onclick="setAsDailyChallenge(\'' + docId + '\', decodeURIComponent(\'' + encodedTitle + '\'))" title="' + (isEn() ? 'Set as Daily Challenge (x3)' : 'Fixar com a Lectura del Dia (x3)') + '" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 font-bold py-1.5 rounded-xl text-xs transition flex items-center justify-center space-x-1.5"><i class="fa-solid fa-fire text-rose-600"></i><span>' + (isEn() ? 'Set as Daily Challenge' : 'Fixar com a Lectura del Dia') + '</span></button>' : ''}
             </div>
           </div>
         `;
@@ -331,6 +429,26 @@ async function renderCatalog() {
     `;
   }
 }
+
+async function setAsDailyChallenge(docId, title) {
+  if (!isUserAdminOrCreator() || !db) return;
+  const todayStr = getTodayDateString();
+  try {
+    await db.collection("config").doc("daily_challenge").set({
+      readingId: docId,
+      title: title || '',
+      date: todayStr,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      updatedBy: (currentUser && (currentUser.email || currentUser.uid)) || 'admin'
+    }, { merge: true });
+    window.activeDailyChallengeConfig = { readingId: docId, date: todayStr, title: title };
+    alert(isEn() ? `"${title}" has been set as the Daily Challenge for today!` : `"${title}" s'ha establert com a Lectura del Dia per a avui!`);
+    renderCatalog();
+  } catch (err) {
+    alert((isEn() ? 'Error updating daily challenge: ' : 'Error actualitzant el repte del dia: ') + err.message);
+  }
+}
+window.setAsDailyChallenge = setAsDailyChallenge;
 
 async function renderEditor(docIdToEdit, cloneFromDocId, mode) {
   docIdToEdit = docIdToEdit || null;
