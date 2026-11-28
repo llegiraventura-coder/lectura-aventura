@@ -102,18 +102,108 @@ function positionHighlighterPopover(popover, rect) {
   popover.classList.add('scale-100', 'opacity-100', 'pointer-events-auto');
 }
 
-function hideHighlighterPopover() {
-  const popover = document.getElementById('highlighter-popover');
-  if (!popover || popover.classList.contains('hidden')) return;
-
-  popover.classList.remove('scale-100', 'opacity-100', 'pointer-events-auto');
-  popover.classList.add('scale-95', 'opacity-0', 'pointer-events-none');
-  setTimeout(function() {
-    if (popover && popover.classList.contains('pointer-events-none')) {
-      popover.classList.add('hidden');
-    }
-  }, 150);
+// Helper: normalize a term (lowercase, remove diacritics)
+function normalizeTerm(str) {
+  if (!str) return '';
+  return String(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
+
+function getEntryTerm(e) {
+  if (!e) return '';
+  return normalizeTerm(e.word || e.term || '');
+}
+
+// Helper per obtenir la llista real del glossari de la lectura actual
+function getCurrentGlossaryList() {
+  if (Array.isArray(window.currentReadingGlossary) && window.currentReadingGlossary.length > 0) {
+    return window.currentReadingGlossary;
+  }
+  if (window.currentReading && Array.isArray(window.currentReading.glossary) && window.currentReading.glossary.length > 0) {
+    return window.currentReading.glossary;
+  }
+  if (Array.isArray(window.glossaryData) && window.glossaryData.length > 0) {
+    return window.glossaryData;
+  }
+  const gSection = document.getElementById('glossary-section') || document.getElementById('glossari-section');
+  if (gSection) {
+    const list = [];
+    gSection.querySelectorAll('.bg-white').forEach(function(card) {
+      const wEl = card.querySelector('span');
+      const dEl = card.querySelector('p');
+      const imgEl = card.querySelector('img');
+      if (wEl) {
+        list.push({
+          word: wEl.textContent.trim(),
+          term: wEl.textContent.trim(),
+          definition: dEl ? dEl.textContent.trim() : '',
+          image: imgEl ? imgEl.src : ''
+        });
+      }
+    });
+    if (list.length > 0) return list;
+  }
+  return [];
+}
+
+// Find glossary entry with flexible matching (plurals, gènere i arrels)
+function findGlossaryEntry(word, glossary) {
+  if (!word) return null;
+  const list = Array.isArray(glossary) && glossary.length > 0 ? glossary : getCurrentGlossaryList();
+  if (!Array.isArray(list) || list.length === 0) return null;
+
+  const norm = normalizeTerm(word);
+  if (!norm) return null;
+
+  // 1. exact match
+  const exact = list.find(function(e) { return getEntryTerm(e) === norm; });
+  if (exact) return exact;
+
+  // 2. flexion rules (català i anglès)
+  const flexForms = [
+    // plural -es -> -a (ex. falgueres -> falguera, cases -> casa)
+    norm.replace(/es$/, 'a'),
+    // plural -es -> -e (ex. frases -> frase)
+    norm.replace(/es$/, 'e'),
+    // plural -s -> singular (ex. llums -> llum)
+    norm.replace(/s$/, ''),
+    // plural -es -> strip
+    norm.replace(/es$/, ''),
+    // femení -a/-e -> masculí -e/-a
+    norm.replace(/a$/, 'e'),
+    norm.replace(/e$/, 'a'),
+    // -ns -> strip o -n
+    norm.replace(/ns$/, ''),
+    norm.replace(/ns$/, 'n'),
+    // -os -> -o o strip
+    norm.replace(/os$/, 'o'),
+    norm.replace(/os$/, ''),
+    // -ços/-ces -> -ç
+    norm.replace(/[cç]es$/, 'ç'),
+    norm.replace(/[cç]os$/, 'ç'),
+    // -ves -> -u (ex. blaves -> blau)
+    norm.replace(/ves$/, 'u'),
+    // -ies -> -y (ex. stories -> story)
+    norm.replace(/ies$/, 'y')
+  ];
+
+  for (let i = 0; i < flexForms.length; i++) {
+    const form = flexForms[i];
+    if (!form || form === norm) continue;
+    const match = list.find(function(e) { return getEntryTerm(e) === form; });
+    if (match) return match;
+  }
+
+  // 3. root similarity (primers 5 caràcters coincideixen, diferència de longitud <= 3)
+  for (let j = 0; j < list.length; j++) {
+    const e = list[j];
+    const t = getEntryTerm(e);
+    if (t.length >= 5 && norm.length >= 5 && Math.abs(t.length - norm.length) <= 3 && t.slice(0, 5) === norm.slice(0, 5)) {
+      return e;
+    }
+  }
+  return null;
+}
+
 
 function selectionIntersectsHighlight(range) {
   if (!range) return false;
@@ -497,10 +587,28 @@ function setupHighlighterListeners() {
     const popover = document.getElementById('highlighter-popover');
     if (popover && popover.contains(e.target)) return;
 
-    // Si és un enllaç de glossari, permetre que l'acció nativa (openGlossaryCard / scrollToGlossary) s'executi
+    // Si és un enllaç de glossari, intentar trobar l'entrada flexible i obrir la bafarada sense saltar
     const glossaryLink = e.target.closest('a[href*="glossari"], a[href*="glossary"]');
     if (glossaryLink) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
       hideHighlighterPopover();
+
+      const term = glossaryLink.getAttribute('data-gloss-word') || glossaryLink.textContent.trim();
+      const glossaryList = getCurrentGlossaryList();
+      const entry = findGlossaryEntry(term, glossaryList);
+
+      if (entry) {
+        glossaryLink.setAttribute('data-gloss-word', entry.word || entry.term || term);
+        glossaryLink.setAttribute('data-gloss-def', entry.definition || '');
+        if (entry.image) glossaryLink.setAttribute('data-gloss-img', entry.image);
+      }
+
+      if (typeof openGlossaryCard === 'function') {
+        openGlossaryCard(e, glossaryLink);
+      }
       return;
     }
 
