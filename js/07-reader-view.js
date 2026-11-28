@@ -2,14 +2,22 @@ function parseContentWithGlossary(rawText, glossaryList) {
   if (!rawText) return '';
   let processed = rawText;
   processed = processed.replace(/\[([^\]]+)\]\(#glossari-section\)/g, function(match, word) {
-    return '<a href="#glossari-section" onclick="scrollToGlossary(event)" class="text-indigo-600 font-bold border-b-2 border-indigo-400 hover:text-indigo-800 transition" title="Consultar glossari">' + word + '</a>';
+    // Find matching glossary entry for data attributes
+    const entry = Array.isArray(glossaryList) ? glossaryList.find(function(g) {
+      return g.word && g.word.toLowerCase() === word.toLowerCase();
+    }) : null;
+    const dataImg = entry && entry.image ? ' data-gloss-img="' + entry.image.replace(/"/g, '&quot;') + '"' : '';
+    const dataDef = entry ? ' data-gloss-def="' + (entry.definition || '').replace(/"/g, '&quot;') + '"' : '';
+    return '<a href="#glossari-section" onclick="openGlossaryCard(event,this)" class="text-indigo-600 font-bold border-b-2 border-indigo-400 hover:text-indigo-800 transition" title="Consultar glossari" data-gloss-word="' + word.replace(/"/g, '&quot;') + '"' + dataDef + dataImg + '>' + word + '</a>';
   });
   if (Array.isArray(glossaryList) && glossaryList.length > 0) {
     glossaryList.forEach(function(g) {
       if (g.word && g.word.trim()) {
         const wordToFind = g.word.trim();
-        const regex = new RegExp('\\b(' + wordToFind + ')\\b(?![^<]*>|[^[]*])', 'gi');
-        processed = processed.replace(regex, '<a href="#glossari-section" onclick="scrollToGlossary(event)" class="text-indigo-600 font-bold border-b-2 border-indigo-400 hover:text-indigo-800 transition" title="Consultar al Glossari">$1</a>');
+        const dataImg = g.image ? ' data-gloss-img="' + g.image.replace(/"/g, '&quot;') + '"' : '';
+        const dataDef = ' data-gloss-def="' + (g.definition || '').replace(/"/g, '&quot;') + '"';
+        const regex = new RegExp('\\b(' + wordToFind.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')\\b(?![^<]*>|[^[]*])', 'gi');
+        processed = processed.replace(regex, '<a href="#glossari-section" onclick="openGlossaryCard(event,this)" class="text-indigo-600 font-bold border-b-2 border-indigo-400 hover:text-indigo-800 transition" title="Consultar al Glossari" data-gloss-word="' + wordToFind.replace(/"/g, '&quot;') + '"' + dataDef + dataImg + '>$1</a>');
       }
     });
   }
@@ -355,7 +363,12 @@ async function renderReader(docId) {
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             ${glossaryList.map(function(g) {
-              return '<div class="bg-white p-3.5 rounded-xl border border-teal-100 shadow-2xs space-y-1"><span class="font-black text-teal-900 text-sm block border-b border-slate-100 pb-1">' + g.word + '</span><p class="text-slate-700 leading-relaxed">' + g.definition + '</p></div>';
+              const hasImg = g.image && g.image.trim();
+              return '<div class="bg-white p-3.5 rounded-xl border border-teal-100 shadow-2xs space-y-1.5">' +
+                (hasImg ? '<img src="' + g.image.replace(/"/g, '&quot;') + '" alt="' + (g.word || '').replace(/"/g, '&quot;') + '" class="w-full h-28 object-cover rounded-lg border border-teal-200 mb-1.5 cursor-pointer" onclick="window.open(this.src,\'_blank\')" onerror="this.style.display=\'none\'">' : '') +
+                '<span class="font-black text-teal-900 text-sm block border-b border-slate-100 pb-1">' + (g.word || '') + '</span>' +
+                '<p class="text-slate-700 leading-relaxed">' + (g.definition || '') + '</p>' +
+                '</div>';
             }).join('')}
           </div>
         </div>

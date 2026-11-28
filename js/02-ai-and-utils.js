@@ -516,6 +516,74 @@ Respon ÚNICAMENT amb un objecte JSON vàlid amb aquest format exacte:
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
+    function openGlossaryCard(e, linkEl) {
+      if (e) e.preventDefault();
+      if (!linkEl) return;
+      const word = linkEl.getAttribute('data-gloss-word') || linkEl.textContent || '';
+      const def = linkEl.getAttribute('data-gloss-def') || '';
+      const img = linkEl.getAttribute('data-gloss-img') || '';
+
+      // If no data attributes available fall back to scroll
+      if (!def && !img) {
+        const target = document.getElementById('glossary-section') || document.getElementById('glossari-section');
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+
+      // Build/reuse modal
+      let overlay = document.getElementById('glossary-card-overlay');
+      if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'glossary-card-overlay';
+        overlay.className = 'fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.addEventListener('click', function(ev) {
+          if (ev.target === overlay) closeGlossaryCard();
+        });
+        document.body.appendChild(overlay);
+      }
+
+      const imgHTML = img
+        ? '<div class="w-full overflow-hidden rounded-xl mb-3 bg-slate-100 border border-teal-200/60 max-h-48 flex items-center justify-center cursor-pointer" onclick="window.open(\'' + img.replace(/'/g, "\\'") + '\',\'_blank\')">' +
+          '<img src="' + img.replace(/"/g, '&quot;') + '" alt="' + word.replace(/"/g, '&quot;') + '" class="max-h-48 w-auto object-contain rounded-xl" onerror="this.parentNode.style.display=\'none\'">' +
+          '</div>'
+        : '';
+
+      overlay.innerHTML = '<div class="relative bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-3 border border-teal-200">' +
+        '<button onclick="closeGlossaryCard()" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center text-sm font-bold transition" aria-label="Tancar">' +
+        '<i class="fa-solid fa-xmark"></i>' +
+        '</button>' +
+        '<div class="flex items-center gap-2 pb-2 border-b border-teal-100">' +
+        '<i class="fa-solid fa-book-open text-teal-600"></i>' +
+        '<h3 class="font-black text-teal-900 text-base leading-tight pr-6">' + word + '</h3>' +
+        '</div>' +
+        imgHTML +
+        '<p class="text-slate-700 text-sm leading-relaxed">' + def + '</p>' +
+        '<div class="flex items-center justify-between pt-2 border-t border-slate-100">' +
+        '<button onclick="closeGlossaryCard()" class="text-xs font-bold text-teal-700 hover:text-teal-900 hover:underline">' +
+        (typeof isEn === 'function' && isEn() ? '← Back to reading' : '← Tornar a la lectura') +
+        '</button>' +
+        '<button onclick="closeGlossaryCard();var t=document.getElementById(\'glossary-section\')||document.getElementById(\'glossari-section\');if(t)t.scrollIntoView({behavior:\'smooth\',block:\'start\'})" class="text-xs font-bold text-indigo-700 hover:underline">' +
+        (typeof isEn === 'function' && isEn() ? 'Full glossary ↓' : 'Glossari complet ↓') +
+        '</button>' +
+        '</div>' +
+        '</div>';
+
+      overlay.classList.remove('hidden');
+      document.addEventListener('keydown', _glossaryCardEscHandler);
+    }
+
+    function _glossaryCardEscHandler(e) {
+      if (e.key === 'Escape') closeGlossaryCard();
+    }
+
+    function closeGlossaryCard() {
+      const overlay = document.getElementById('glossary-card-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      document.removeEventListener('keydown', _glossaryCardEscHandler);
+    }
+
     function normalizeText(str) {
       return (str || '')
         .toLowerCase()

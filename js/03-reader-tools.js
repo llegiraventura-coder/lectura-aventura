@@ -497,7 +497,7 @@ function setupHighlighterListeners() {
     const popover = document.getElementById('highlighter-popover');
     if (popover && popover.contains(e.target)) return;
 
-    // Si és un enllaç de glossari, permetre que l'acció nativa (scrollToGlossary) s'executi
+    // Si és un enllaç de glossari, permetre que l'acció nativa (openGlossaryCard / scrollToGlossary) s'executi
     const glossaryLink = e.target.closest('a[href*="glossari"], a[href*="glossary"]');
     if (glossaryLink) {
       hideHighlighterPopover();

@@ -897,16 +897,47 @@ function addGlossaryField(item) {
   const container = document.getElementById('glossary-container');
   if (!container) return;
 
-  const gWord = item ? (item.word || '') : '';
+  const gWord = item ? (item.word || item.term || '') : '';
   const gDef = item ? (item.definition || '') : '';
+  const gImg = item ? (item.image || '') : '';
 
   const div = document.createElement('div');
-  div.className = "glossary-item flex items-center gap-2 bg-white p-2 rounded-xl border border-teal-200 shadow-2xs";
-  div.innerHTML = '<input type="text" value="' + escapeHtmlAttr(gWord) + '" placeholder="' + (isEn() ? 'Word or Concept' : 'Mot o Concepte') + '" class="g-word w-1/3 p-1.5 border border-slate-300 rounded-lg text-xs font-bold text-teal-900 outline-none">' +
-    '<input type="text" value="' + escapeHtmlAttr(gDef) + '" placeholder="' + (isEn() ? 'Short and simple definition...' : 'Definició breu i senzilla...') + '" class="g-def w-2/3 p-1.5 border border-slate-300 rounded-lg text-xs outline-none">' +
-    '<button type="button" onclick="this.parentNode.remove()" title="' + (isEn() ? 'Delete' : 'Eliminar') + '" class="p-1.5 text-xs text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>';
+  div.className = "glossary-item bg-white p-2.5 rounded-xl border border-teal-200 shadow-2xs space-y-2";
+
+  div.innerHTML = '<div class="flex items-center gap-2">' +
+    '<input type="text" value="' + escapeHtmlAttr(gWord) + '" placeholder="' + (isEn() ? 'Word or Concept' : 'Mot o Concepte') + '" class="g-word w-1/3 p-1.5 border border-slate-300 rounded-lg text-xs font-bold text-teal-900 outline-none">' +
+    '<input type="text" value="' + escapeHtmlAttr(gDef) + '" placeholder="' + (isEn() ? 'Short and simple definition...' : 'Definició breu i senzilla...') + '" class="g-def flex-1 p-1.5 border border-slate-300 rounded-lg text-xs outline-none">' +
+    '<button type="button" onclick="this.closest(\'.glossary-item\').remove()" title="' + (isEn() ? 'Delete' : 'Eliminar') + '" class="p-1.5 text-xs text-red-500 hover:text-red-700 shrink-0"><i class="fa-solid fa-trash"></i></button>' +
+    '</div>' +
+    '<div class="flex items-center gap-2">' +
+    '<i class="fa-solid fa-image text-teal-500 text-xs shrink-0"></i>' +
+    '<input type="text" value="' + escapeHtmlAttr(gImg) + '" placeholder="' + (isEn() ? 'Optional image URL (https://...)' : 'URL imatge opcional (https://...)') + '" class="g-img flex-1 p-1.5 border border-slate-200 rounded-lg text-xs outline-none text-slate-600" oninput="updateGlossaryImagePreview(this)">' +
+    '<div class="g-img-preview-wrap shrink-0 ' + (gImg ? '' : 'hidden') + '">' +
+    '<img src="' + escapeHtmlAttr(gImg) + '" alt="" class="g-img-preview h-8 w-12 object-cover rounded-md border border-teal-200 cursor-pointer" onclick="window.open(this.src,\'_blank\')" onerror="this.parentNode.classList.add(\'hidden\')">' +
+    '</div>' +
+    '</div>';
+
   container.appendChild(div);
 }
+
+function updateGlossaryImagePreview(input) {
+  const item = input.closest('.glossary-item');
+  if (!item) return;
+  const wrap = item.querySelector('.g-img-preview-wrap');
+  const img = item.querySelector('.g-img-preview');
+  const url = input.value.trim();
+  if (!url) {
+    if (wrap) wrap.classList.add('hidden');
+    return;
+  }
+  if (img) {
+    img.src = url;
+    img.onerror = function() { wrap.classList.add('hidden'); };
+    img.onload = function() { wrap.classList.remove('hidden'); };
+  }
+  if (wrap) wrap.classList.remove('hidden');
+}
+window.updateGlossaryImagePreview = updateGlossaryImagePreview;
 
 function toggleReadingTypeInputs() {
   const type = document.getElementById('editor-type').value;
@@ -1479,7 +1510,13 @@ async function saveReading(e) {
   document.querySelectorAll('#glossary-container .glossary-item').forEach(function(item) {
     const w = item.querySelector('.g-word').value.trim();
     const d = item.querySelector('.g-def').value.trim();
-    if (w && d) glossary.push({ word: w, definition: d });
+    const imgEl = item.querySelector('.g-img');
+    const img = imgEl ? imgEl.value.trim() : '';
+    if (w && d) {
+      const entry = { word: w, definition: d };
+      if (img) entry.image = img;
+      glossary.push(entry);
+    }
   });
 
   const authorDisplayName = userDisplayName || (currentUser ? currentUser.email.split('@')[0] : (isEn() ? "Creator" : "Creador/a"));
