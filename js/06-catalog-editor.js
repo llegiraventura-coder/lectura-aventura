@@ -27,6 +27,9 @@ async function renderCatalog() {
     const adaptedParentsSet = new Set();
     const docsArray = snapshot.docs || [];
     window.cachedCatalogDocs = docsArray;
+    if (typeof buildGlobalGlossaryIndex === 'function') {
+      buildGlobalGlossaryIndex(docsArray);
+    }
 
     if (db && !window.activeDailyChallengeConfigLoadedToday) {
       try {

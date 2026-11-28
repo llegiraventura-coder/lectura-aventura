@@ -2,13 +2,18 @@ function parseContentWithGlossary(rawText, glossaryList) {
   if (!rawText) return '';
   let processed = rawText;
   processed = processed.replace(/\[([^\]]+)\]\(#glossari-section\)/g, function(match, word) {
-    // Find matching glossary entry for data attributes
-    const entry = Array.isArray(glossaryList) ? glossaryList.find(function(g) {
-      return g.word && g.word.toLowerCase() === word.toLowerCase();
-    }) : null;
+    // Find matching glossary entry for data attributes (suport flexible per a plurals i flexions)
+    const entry = (typeof findGlossaryEntry === 'function')
+      ? findGlossaryEntry(word, glossaryList)
+      : (Array.isArray(glossaryList) ? glossaryList.find(function(g) {
+          return (g.word || g.term || '').toLowerCase() === word.toLowerCase();
+        }) : null);
     const dataImg = entry && entry.image ? ' data-gloss-img="' + entry.image.replace(/"/g, '&quot;') + '"' : '';
     const dataDef = entry ? ' data-gloss-def="' + (entry.definition || '').replace(/"/g, '&quot;') + '"' : '';
-    return '<a href="#glossari-section" onclick="openGlossaryCard(event,this)" class="text-indigo-600 font-bold border-b-2 border-indigo-400 hover:text-indigo-800 transition" title="Consultar glossari" data-gloss-word="' + word.replace(/"/g, '&quot;') + '"' + dataDef + dataImg + '>' + word + '</a>';
+    const termToShow = entry ? (entry.word || entry.term || word) : word;
+    const isGlobalAttr = (entry && entry.isGlobal) ? ' data-gloss-source="global"' : '';
+    const titleAttr = (entry && entry.isGlobal) ? (typeof isEn === 'function' && isEn() ? 'View in Global Glossary' : 'Consultar al Glossari global') : (typeof isEn === 'function' && isEn() ? 'View in glossary' : 'Consultar glossari');
+    return '<a href="#glossari-section" onclick="openGlossaryCard(event,this)" class="text-indigo-600 font-bold border-b-2 border-indigo-400 hover:text-indigo-800 transition" title="' + titleAttr + '" data-gloss-word="' + termToShow.replace(/"/g, '&quot;') + '"' + dataDef + dataImg + isGlobalAttr + '>' + word + '</a>';
   });
   if (Array.isArray(glossaryList) && glossaryList.length > 0) {
     glossaryList.forEach(function(g) {
@@ -21,6 +26,50 @@ function parseContentWithGlossary(rawText, glossaryList) {
       }
     });
   }
+
+  // Cerca i ressaltat complementari des del Glossari Global (si no són al glossari de la lectura actual)
+  const globalList = (typeof getGlobalGlossaryList === 'function') ? getGlobalGlossaryList() : [];
+  if (Array.isArray(globalList) && globalList.length > 0) {
+    const localNorms = {};
+    if (Array.isArray(glossaryList)) {
+      glossaryList.forEach(function(g) {
+        const t = (g.word || g.term || '').trim().toLowerCase();
+        if (t) localNorms[t] = true;
+      });
+    }
+
+    const filteredGlobal = globalList
+      .filter(function(g) {
+        const w = (g.word || g.term || '').trim();
+        return w.length >= 4 && !localNorms[w.toLowerCase()];
+      })
+      .sort(function(a, b) {
+        return (b.word || b.term || '').length - (a.word || a.term || '').length;
+      });
+
+    filteredGlobal.forEach(function(g) {
+      const wordToFind = (g.word || g.term || '').trim();
+      const dataImg = g.image ? ' data-gloss-img="' + g.image.replace(/"/g, '&quot;') + '"' : '';
+      const dataDef = ' data-gloss-def="' + (g.definition || '').replace(/"/g, '&quot;') + '"';
+      let regex = null;
+      try {
+        regex = new RegExp('(?:^|[^a-zA-Z0-9À-ÿ·])(' + wordToFind.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?=[^a-zA-Z0-9À-ÿ·]|$)(?![^<]*>|[^[]*])', 'gi');
+      } catch (e) {
+        try {
+          regex = new RegExp('\\b(' + wordToFind.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')\\b(?![^<]*>|[^[]*])', 'gi');
+        } catch (e2) {
+          regex = null;
+        }
+      }
+      if (regex) {
+        processed = processed.replace(regex, function(fullMatch, matchedWord) {
+          const link = '<a href="#glossari-section" onclick="openGlossaryCard(event,this)" class="text-teal-700 font-bold border-b-2 border-teal-400 hover:text-teal-900 transition" title="' + (typeof isEn === 'function' && isEn() ? 'View in Global Glossary' : 'Consultar al Glossari global') + '" data-gloss-source="global" data-gloss-word="' + wordToFind.replace(/"/g, '&quot;') + '"' + dataDef + dataImg + '>' + matchedWord + '</a>';
+          return fullMatch.replace(matchedWord, link);
+        });
+      }
+    });
+  }
+
   return processed;
 }
 
@@ -127,6 +176,7 @@ async function renderReader(docId) {
       readerCurrentDocId = docId;
       readerCurrentPartIndex = 0;
     }
+    window.readerCurrentDocId = docId;
 
     const isBook = data.type === 'book';
     const isVisualText = !isBook && data.contentFormat === 'image';
@@ -141,6 +191,13 @@ async function renderReader(docId) {
     const readingNum = data.readingNumber || 1;
     const readingCode = formatReadingCode(readingNum);
     const glossaryList = Array.isArray(data.glossary) ? data.glossary : [];
+    window.currentReadingGlossary = glossaryList;
+    window.glossaryData = glossaryList;
+    if (!window.currentReading) window.currentReading = {};
+    window.currentReading.glossary = glossaryList;
+    if (typeof getGlobalGlossaryList === 'function' && (!window.globalGlossaryList || window.globalGlossaryList.length === 0)) {
+      getGlobalGlossaryList();
+    }
 
     const rootParentId = data.parentReadingId || docId;
     let parentDocData = Object.assign({ id: docId }, data);

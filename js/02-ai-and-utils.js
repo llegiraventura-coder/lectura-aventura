@@ -516,12 +516,34 @@ Respon ÚNICAMENT amb un objecte JSON vàlid amb aquest format exacte:
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    function openGlossaryCard(e, linkEl) {
-      if (e) e.preventDefault();
+    function openGlossaryCard(e, linkEl, isFromWikiNav) {
+      if (typeof window.openGlossaryCardExtended === 'function') {
+        return window.openGlossaryCardExtended(e, linkEl, isFromWikiNav);
+      }
+      if (e) {
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        if (typeof e.stopPropagation === 'function') e.stopPropagation();
+      }
       if (!linkEl) return;
-      const word = linkEl.getAttribute('data-gloss-word') || linkEl.textContent || '';
-      const def = linkEl.getAttribute('data-gloss-def') || '';
-      const img = linkEl.getAttribute('data-gloss-img') || '';
+      let word = linkEl.getAttribute('data-gloss-word') || linkEl.textContent || '';
+      let def = linkEl.getAttribute('data-gloss-def') || '';
+      let img = linkEl.getAttribute('data-gloss-img') || '';
+
+      // Fallback: cerca flexible si no té data-def ni data-img
+      if (!def && !img && typeof findGlossaryEntry === 'function') {
+        const gList = (typeof getCurrentGlossaryList === 'function')
+          ? getCurrentGlossaryList()
+          : (window.currentReadingGlossary || window.glossaryData || (window.currentReading && window.currentReading.glossary) || []);
+        const entry = findGlossaryEntry(word, gList);
+        if (entry) {
+          def = entry.definition || '';
+          img = entry.image || '';
+          word = entry.word || entry.term || word;
+          linkEl.setAttribute('data-gloss-word', word);
+          linkEl.setAttribute('data-gloss-def', def);
+          if (img) linkEl.setAttribute('data-gloss-img', img);
+        }
+      }
 
       // If no data attributes available fall back to scroll
       if (!def && !img) {
@@ -579,6 +601,9 @@ Respon ÚNICAMENT amb un objecte JSON vàlid amb aquest format exacte:
     }
 
     function closeGlossaryCard() {
+      if (typeof window.closeGlossaryCardExtended === 'function') {
+        return window.closeGlossaryCardExtended();
+      }
       const overlay = document.getElementById('glossary-card-overlay');
       if (overlay) overlay.classList.add('hidden');
       document.removeEventListener('keydown', _glossaryCardEscHandler);
