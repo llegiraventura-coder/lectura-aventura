@@ -322,3 +322,146 @@ mark.user-highlight a {
   background-color: #fbcfe8 !important;
   color: #701a75 !important;
 }
+
+/* ==========================================================================
+   LLIBRE ENQUADERNAT DE CRÒNIQUES (ENQUADERNACIÓ FÍSICA & DOBLE PÀGINA)
+   ========================================================================== */
+.book-leather-binding {
+  background: #4A1217 !important;
+  background-image: 
+    radial-gradient(circle at 10% 20%, rgba(184, 144, 71, 0.15) 0%, transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(0, 0, 0, 0.45) 0%, transparent 50%),
+    linear-gradient(145deg, #420f14 0%, #310b0f 50%, #4a1217 100%) !important;
+  border: 2px solid #B89047 !important;
+  box-shadow: 
+    inset 0 0 0 3px rgba(184, 144, 71, 0.45),
+    inset 0 0 25px rgba(0, 0, 0, 0.75),
+    0 25px 60px -12px rgba(20, 10, 5, 0.75),
+    0 4px 14px rgba(0, 0, 0, 0.4) !important;
+  position: relative;
+}
+
+body.academy-theme .book-leather-binding h1,
+body.academy-theme .book-leather-binding h2 {
+  color: #fffbeb !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* Cantoneres de llautó */
+.book-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  z-index: 20;
+}
+.book-corner-tl {
+  top: 10px;
+  left: 10px;
+  border-top: 3px solid #d4af37;
+  border-left: 3px solid #d4af37;
+}
+.book-corner-tr {
+  top: 10px;
+  right: 10px;
+  border-top: 3px solid #d4af37;
+  border-right: 3px solid #d4af37;
+}
+.book-corner-bl {
+  bottom: 10px;
+  left: 10px;
+  border-bottom: 3px solid #d4af37;
+  border-left: 3px solid #d4af37;
+}
+.book-corner-br {
+  bottom: 10px;
+  right: 10px;
+  border-bottom: 3px solid #d4af37;
+  border-right: 3px solid #d4af37;
+}
+
+/* Pàgines de pergamí amb plec central */
+.book-parchment-spread {
+  background-color: #FBF7EE !important;
+  background-image:
+    radial-gradient(circle at 15% 15%, rgba(184, 144, 71, 0.06) 0%, transparent 40%),
+    radial-gradient(circle at 85% 85%, rgba(92, 25, 31, 0.05) 0%, transparent 40%),
+    linear-gradient(to bottom, #FAF6EC 0%, #FBF7EE 100%) !important;
+  border: 1px solid rgba(184, 144, 71, 0.55) !important;
+  box-shadow:
+    inset 0 0 30px rgba(184, 144, 71, 0.09),
+    0 8px 24px rgba(0, 0, 0, 0.28) !important;
+}
+
+body.academy-theme .book-parchment-spread h3,
+body.academy-theme .book-parchment-spread h4 {
+  color: #3b0f13 !important;
+}
+
+.book-spine-crease {
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(74, 18, 23, 0.04) 25%,
+    rgba(50, 20, 10, 0.14) 47%,
+    rgba(30, 10, 5, 0.24) 50%,
+    rgba(50, 20, 10, 0.14) 53%,
+    rgba(74, 18, 23, 0.04) 75%,
+    rgba(0, 0, 0, 0) 100%
+  ) !important;
+}
+
+/* Requadre d'arxiu de cada actualització */
+.book-archival-entry {
+  background-color: #F3EBDC !important;
+  border: 1px solid rgba(180, 83, 9, 0.35) !important;
+  border-top: 2.5px solid #B89047 !important;
+  box-shadow: 0 2px 7px rgba(42, 31, 22, 0.07) !important;
+}
+
+.book-archival-entry-current {
+  background-color: #FFFDF9 !important;
+  border: 2px double #B89047 !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(184, 144, 71, 0.3),
+    0 6px 18px rgba(92, 25, 31, 0.15) !important;
+}
+
+/* Transició suau de girar full */
+.page-turn-anim {
+  animation: pageTurnAnim 220ms ease-out forwards;
+}
+
+@keyframes pageTurnAnim {
+  0% {
+    opacity: 0.2;
+    transform: translateY(3px) scale(0.996);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Botó de paginació tipus placa de llautó / pergamí */
+.book-nav-plate {
+  background: linear-gradient(180deg, #FDF9F0 0%, #EFE5D3 100%) !important;
+  border: 1.5px solid #B89047 !important;
+  color: #3B0F13 !important;
+  box-shadow: 0 2px 5px rgba(42, 31, 22, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+  transition: all 0.15s ease-in-out !important;
+}
+.book-nav-plate:hover:not(:disabled) {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F5ECDD 100%) !important;
+  box-shadow: 0 4px 10px rgba(42, 31, 22, 0.24) !important;
+  transform: translateY(-1px);
+}
+.book-nav-plate:active:not(:disabled) {
+  transform: translateY(0);
+}
+.book-nav-plate:disabled {
+  opacity: 0.35 !important;
+  cursor: not-allowed !important;
+  filter: grayscale(0.6) !important;
+  box-shadow: none !important;
+}
