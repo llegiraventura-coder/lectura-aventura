@@ -465,3 +465,41 @@ body.academy-theme .book-parchment-spread h4 {
   filter: grayscale(0.6) !important;
   box-shadow: none !important;
 }
+
+/* ===== SEGELL DE LACRE VERMELL — Indicador de nova medalla ===== */
+#profile-wax-seal {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #C81E1E, #7F1D1D);
+  box-shadow: 0 2px 5px rgba(0,0,0,0.45), inset 0 0 0 2px rgba(254,202,202,0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  pointer-events: none;
+  animation: waxSealPulse 2s ease-in-out infinite;
+}
+#profile-wax-seal.hidden {
+  display: none !important;
+  animation: none !important;
+}
+#profile-wax-seal i {
+  font-size: 9px;
+  color: #fef9c3;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+}
+@keyframes waxSealPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 2px 5px rgba(0,0,0,0.45), inset 0 0 0 2px rgba(254,202,202,0.35); }
+  50% { transform: scale(1.08); box-shadow: 0 3px 8px rgba(200,30,30,0.5), inset 0 0 0 2px rgba(254,202,202,0.5); }
+}
+.wax-seal-break {
+  animation: waxSealBreak 250ms ease-out forwards !important;
+}
+@keyframes waxSealBreak {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
