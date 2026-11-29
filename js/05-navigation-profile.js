@@ -239,7 +239,7 @@ function updateFooterLang() {
       tagline.textContent = '\u00a9 Lectura Aventura \u2014 ' + text;
     }
   }
-  if (changelog) changelog.textContent = isEn() ? 'Chronicle \u00b7 v0.49.0' : 'Cr\u00f2nica \u00b7 v0.49.0';
+  if (changelog) changelog.textContent = isEn() ? 'Chronicle \u00b7 v0.49.1' : 'Cr\u00f2nica \u00b7 v0.49.1';
 }
 
 function setAppLanguage(lang) {

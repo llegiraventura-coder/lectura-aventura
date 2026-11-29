@@ -64,6 +64,8 @@ function getFoldersCollection() { return currentLang === 'en' ? 'folders_en' : '
 const SUB_COLLECTION = "questions";
 const FEEDBACK_COLLECTION = "teacher_feedback";
 const ADMIN_SUPREMO_EMAIL = "scasas26@xtec.cat";
+const APP_VERSION = "v0.49.1";
+const CHRONICLE_FOOTER_LABEL = "Crònica · v0.49.1";
 const GEMINI_API_KEY_STORAGE = "lectura_aventura_gemini_key_v39";
 
 function getCachedGeminiKey() {

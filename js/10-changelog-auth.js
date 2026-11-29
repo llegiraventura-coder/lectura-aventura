@@ -10,10 +10,21 @@ function renderChangelogPage() {
   // FASE 2: LLISTA INVERSA (LA MÉS RECENT A DALT DE TOT)
   const phase2Versions = [
     {
+      version: "v0.49.1",
+      date: "Novembre 2026",
+      badge: "Marginalia del Cronista & Esbossos a Mà Alçada",
+      isCurrent: true,
+      summary: "Esbossos cal·ligràfics a mà alçada (marginalia medieval) als espais en blanc del Llibre de Cròniques, enriquint l'ambientació de manuscrit històric.",
+      highlights: [
+        "<strong>Marginalia del Cronista a mà alçada:</strong> Dibuixos cal·ligràfics en tinta d'època integrada (currentColor) que acompanyen els folis de la crònica: línia ondulada als orígens fundacionals (Foli 1, pàgs. 1 i 2), ploma i tinter (pàg. 3), rosa dels vents (pàg. 7), llibre obert amb espurnes (pàg. 14) i corona comtal d'arxiu (pàg. 19).",
+        "<strong>Harmonització de l'espai en blanc:</strong> Integració subtil a la base dels folis (mt-auto) que s'adapta tant a la doble plana d'escriptori com a la lectura en dispositius mòbils."
+      ]
+    },
+    {
       version: "v0.49.0",
       date: "Novembre 2026",
       badge: "Edició Acadèmia Arcana & Biblioteca Clàssica",
-      isCurrent: true,
+      isCurrent: false,
       summary: "Redisseny visual integral inspirat en les grans biblioteques clàssiques i arxius històrics: paleta càlida de pergamí, enquadernació en pell bordeus profund (#5c191f), rivets i filets de llautó daurat (#b89047), tipografia editorial d'època (Cinzel, Cormorant Garamond i Lora), escut del Comtat Català i de l'acadèmia, bafarades del glossari com a fitxes d'arxiu encastades i refí de la fitxa de perfil docent.",
       highlights: [
         "<strong>Paleta càlida de pergamí, tinta i llautó:</strong> Ambientació immersiva d'estudi amb fons de textura de pergamí suau (--parchment-bg: #f3ece0, --parchment-card: #fbf7f0), tinta xinesa noble (--ink-primary: #2a1f16) i rivets daurats de llautó (--brass-gold: #b89047).",
@@ -613,7 +624,97 @@ function renderChangelogPage() {
     `;
   };
 
+  function getChronicleMarginaliaSVG(pageNum) {
+    if (pageNum === 1 || pageNum === 2) {
+      return `
+        <div class="mt-auto pt-3 flex justify-center items-center pointer-events-none select-none">
+          <svg viewBox="0 0 240 24" class="text-[#3B2618]/50 w-48 sm:w-60 h-6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M 10 12 C 35 6, 65 18, 95 12 C 105 10, 112 5, 118 9 C 122 12, 118 18, 114 16 C 110 13, 114 7, 122 7 C 128 7, 134 14, 145 12 C 175 6, 205 18, 230 12" />
+          </svg>
+        </div>
+      `;
+    }
+    if (pageNum === 3) {
+      return `
+        <div class="mt-auto pt-3 flex justify-center items-center pointer-events-none select-none">
+          <svg viewBox="0 0 120 48" class="text-[#3B2618]/50 w-28 sm:w-32 h-11" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="80" cy="30" rx="9" ry="3" />
+            <path d="M 71 30 L 66 41 C 66 43.5, 94 43.5, 94 41 L 89 30" />
+            <path d="M 68 41 C 73 42.5, 87 42.5, 92 41" />
+            <line x1="58" y1="43.5" x2="102" y2="43.5" />
+            <path d="M 77 31 Q 54 20 28 8" />
+            <path d="M 28 8 C 36 6, 52 10, 68 24" />
+            <path d="M 32 10 C 42 17, 56 22, 69 29" />
+            <path d="M 44 10 L 40 14" />
+            <path d="M 55 16 L 51 20" />
+            <path d="M 37 9 L 34 12" />
+          </svg>
+        </div>
+      `;
+    }
+    if (pageNum === 7) {
+      return `
+        <div class="mt-auto pt-3 flex justify-center items-center pointer-events-none select-none">
+          <svg viewBox="0 0 120 48" class="text-[#3B2618]/50 w-28 sm:w-32 h-11" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="60" cy="24" r="11" stroke-dasharray="1.5 2.5" />
+            <circle cx="60" cy="24" r="3" />
+            <polygon points="60,6 63,21 60,24 57,21" />
+            <polygon points="60,42 63,27 60,24 57,27" />
+            <polygon points="78,24 63,21 60,24 63,27" />
+            <polygon points="42,24 57,21 60,24 57,27" />
+            <line x1="60" y1="10" x2="60" y2="38" />
+            <line x1="46" y1="24" x2="74" y2="24" />
+            <path d="M 27 12 L 28 15 L 31 16 L 28 17 L 27 20 L 26 17 L 23 16 L 26 15 Z" />
+            <path d="M 93 28 L 94 31 L 97 32 L 94 33 L 93 36 L 92 33 L 89 32 L 92 31 Z" />
+          </svg>
+        </div>
+      `;
+    }
+    if (pageNum === 14) {
+      return `
+        <div class="mt-auto pt-3 flex justify-center items-center pointer-events-none select-none">
+          <svg viewBox="0 0 120 48" class="text-[#3B2618]/50 w-28 sm:w-32 h-11" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="60" y1="26" x2="60" y2="40" />
+            <path d="M 60 26 C 50 23, 38 23, 26 27 L 26 39 C 38 35, 50 35, 60 38" />
+            <path d="M 60 29 C 50 26, 40 26, 28 30" />
+            <path d="M 60 26 C 70 23, 82 23, 94 27 L 94 39 C 82 35, 70 35, 60 38" />
+            <path d="M 60 29 C 70 26, 80 26, 92 30" />
+            <path d="M 60 6 L 61.2 9.5 L 64.5 10.5 L 61.2 11.5 L 60 15 L 58.8 11.5 L 55.5 10.5 L 58.8 9.5 Z" />
+            <path d="M 43 13 L 44 15.2 L 46.2 16 L 44 16.8 L 43 19 L 42 16.8 L 39.8 16 L 42 15.2 Z" />
+            <path d="M 77 13 L 78 15.2 L 80.2 16 L 78 16.8 L 77 19 L 76 16.8 L 73.8 16 L 76 15.2 Z" />
+          </svg>
+        </div>
+      `;
+    }
+    if (pageNum === 19) {
+      return `
+        <div class="mt-auto pt-3 flex justify-center items-center pointer-events-none select-none">
+          <svg viewBox="0 0 120 48" class="text-[#3B2618]/50 w-28 sm:w-32 h-11" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M 36 34 C 48 37, 72 37, 84 34" />
+            <path d="M 36 37 C 48 40, 72 40, 84 37" />
+            <line x1="36" y1="34" x2="36" y2="37" />
+            <line x1="84" y1="34" x2="84" y2="37" />
+            <circle cx="48" cy="36.5" r="0.75" />
+            <circle cx="60" cy="37.5" r="0.75" />
+            <circle cx="72" cy="36.5" r="0.75" />
+            <path d="M 36 34 L 34 23 C 36 28, 41 28, 44 18 C 48 26, 54 26, 60 14 C 66 26, 72 26, 76 18 C 79 28, 84 28, 86 23 L 84 34" />
+            <circle cx="60" cy="12.5" r="1.8" />
+            <circle cx="44" cy="16.5" r="1.5" />
+            <circle cx="76" cy="16.5" r="1.5" />
+            <circle cx="33.5" cy="22" r="1.2" />
+            <circle cx="86.5" cy="22" r="1.2" />
+            <path d="M 34 36 C 26 37, 21 34, 23 30 C 25 27, 29 28, 28 32" />
+            <path d="M 86 36 C 94 37, 99 34, 97 30 C 95 27, 91 28, 92 32" />
+          </svg>
+        </div>
+      `;
+    }
+    return '';
+  }
+
   window.renderBookSpreadHTML = function(folio) {
+    const leftPageNum = (folio * 2) - 1;
+    const rightPageNum = folio * 2;
     const startIdx = (folio - 1) * entriesPerFolio;
     const leftEntries = allChronicleEntries.slice(startIdx, startIdx + 2);
     const rightEntries = allChronicleEntries.slice(startIdx + 2, startIdx + 4);
@@ -633,8 +734,9 @@ function renderChangelogPage() {
               </div>
               ${leftEntries.map(window.renderBookEntryCard).join('')}
             </div>
+            ${getChronicleMarginaliaSVG(leftPageNum)}
             <div class="pt-2 text-center text-[10px] font-mono text-amber-900/40">
-              · ${(folio * 2) - 1} ·
+              · ${leftPageNum} ·
             </div>
           </div>
 
@@ -653,8 +755,9 @@ function renderChangelogPage() {
                 </div>
               `}
             </div>
+            ${getChronicleMarginaliaSVG(rightPageNum)}
             <div class="pt-2 text-center text-[10px] font-mono text-amber-900/40">
-              · ${folio * 2} ·
+              · ${rightPageNum} ·
             </div>
           </div>
         </div>
@@ -754,7 +857,7 @@ function renderChangelogPage() {
             </div>
             <div class="text-left font-mono">
               <span class="block text-[9px] uppercase font-bold text-amber-300/80 tracking-wider">${isEn() ? 'Active Edition' : 'Edició Vigent'}</span>
-              <span class="text-xs font-black text-amber-100">v0.49.0</span>
+              <span class="text-xs font-black text-amber-100">v0.49.1</span>
             </div>
           </div>
         </div>
