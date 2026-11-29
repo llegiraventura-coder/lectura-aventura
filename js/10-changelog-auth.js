@@ -10,10 +10,25 @@ function renderChangelogPage() {
   // FASE 2: LLISTA INVERSA (LA MÉS RECENT A DALT DE TOT)
   const phase2Versions = [
     {
+      version: "v0.49.0",
+      date: "Novembre 2026",
+      badge: "Edició Acadèmia Arcana & Biblioteca Clàssica",
+      isCurrent: true,
+      summary: "Redisseny visual integral inspirat en les grans biblioteques clàssiques i arxius històrics: paleta càlida de pergamí, enquadernació en pell bordeus profund (#5c191f), rivets i filets de llautó daurat (#b89047), tipografia editorial d'època (Cinzel, Cormorant Garamond i Lora) i bafarades del glossari concebudes com a fitxes d'arxiu encastades.",
+      highlights: [
+        "<strong>Paleta càlida de pergamí i llautó:</strong> Ambientació càlida de lectura amb fons de textura pergamí suau (--parchment-bg: #f3ece0, --parchment-card: #fbf7f0), tinta xinesa càlida (--ink-primary: #2a1f16) i rivets daurats de llautó (--brass-gold: #b89047).",
+        "<strong>Tipografia clàssica i editorial:</strong> Integració des de Google Fonts de Cinzel (marca i logotip), Cormorant Garamond (titulars i capçaleres solemnes) i Lora (cos del text de lectura d'alta llegibilitat).",
+        "<strong>Capçalera i peu d'enquadernació de luxe:</strong> Degradat bordeus d'enquadernació artesanal (#5c191f a #3b0f13) amb filets de llautó de 2px, medalló daurat amb ploma d'arxiu (fa-feather-pointed) a la capçalera i clau d'arxiu (fa-key) a la Crònica de versions.",
+        "<strong>Fitxes d'arxiu per al glossari:</strong> La bafarada flotant adopta un marc interior encastat de llautó (inset 0 0 0 4px rgba(184, 144, 71, 0.14)) i els termes del vocabulari adquireixen un refinat subratllat discontinu daurat sobre fons càlid.",
+        "<strong>Targetes i modals unificats:</strong> Harmonització dels contenidors (.bg-white) sobre paper setinat de pergamí amb rivets fins de llautó i transició suau dels accents índigo cap als tons bordeus i daurats.",
+        "<strong>Conservació íntegra DUA i accessibilitat:</strong> Compatibilitat absoluta amb el mode dislèxia (.font-dyslexic / OpenDyslexic), mode sèpia, mode fosc i retoladors fluorescents multitonals."
+      ]
+    },
+    {
       version: "v0.48.0",
       date: "Novembre 2026",
       badge: "Viqui-Aventura: Xarxa de coneixement connectada",
-      isCurrent: true,
+      isCurrent: false,
       summary: "Interconnexió global dels glossaris de totes les lectures en un índex unificat de coneixement. Navegació interactiva d'estil Viquipèdia dins la bafarada flotant amb historial de retorn (glossaryHistoryStack), resolució intel·ligent amb prioritat local/global i suggeriment de lectures relacionades mitjançant xips clicables.",
       highlights: [
         "<strong>Índex Global del Glossari (buildGlobalGlossaryIndex):</strong> Creació d'un índex unificat que recull tots els termes del glossari de totes les lectures disponibles, preservant definició, imatge, ID de lectura d'origen i xarxa de lectures relacionades.",
@@ -588,7 +603,7 @@ function renderChangelogPage() {
           <p class="text-xs md:text-sm text-slate-500 mt-1">Evolució completa de Lectura Aventura — Fase 2 i Fase 1</p>
         </div>
         <span class="text-xs font-mono font-bold bg-amber-100 text-amber-900 px-3.5 py-1.5 rounded-xl border border-amber-300 self-start sm:self-center shadow-2xs">
-          Versió Actual: v0.48.0
+          Versió Actual: v0.49.0
         </span>
       </div>
 
