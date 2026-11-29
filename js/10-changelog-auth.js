@@ -914,6 +914,23 @@ function renderLogin() {
         <p class="text-sm text-slate-500">${isEn() ? 'Log in with your account or register' : 'Inicia sessió amb el teu compte o registra\'t'}</p>
       </div>
 
+      <!-- Avís per a nous visitants — Estil Acadèmia Arcana -->
+      <div class="flex gap-3 items-start rounded-xl px-4 py-3"
+           style="background:#F5EFE2; border:1px solid #B89047;">
+        <i class="fa-solid fa-feather-pointed mt-0.5 text-base" style="color:#B89047; flex-shrink:0;"></i>
+        <div class="text-sm leading-snug" style="color:#3b2a18;">
+          <span class="font-semibold">${isEn() ? 'First time at the Academy?' : 'És la primera vegada que entres a l\'Acadèmia?'}</span>
+          ${isEn()
+            ? ' Before logging in, you need to create your account. '
+            : ' Abans d\'iniciar sessió cal crear el teu compte. '}
+          <button onclick="renderRegister()"
+                  class="font-bold underline underline-offset-2 hover:opacity-80 transition"
+                  style="color:#7F4F11;">
+            ${isEn() ? 'Register here →' : 'Registra\'t aquí →'}
+          </button>
+        </div>
+      </div>
+
       <button onclick="loginWithGoogle()" class="w-full bg-white hover:bg-slate-50 text-slate-700 font-bold py-2.5 rounded-xl border border-slate-300 shadow-xs flex items-center justify-center gap-2 text-sm">
         <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5 h-5" alt="Google">
         <span>${isEn() ? 'Continue with Google' : 'Continua amb Google'}</span>
