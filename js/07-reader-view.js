@@ -960,6 +960,10 @@ async function submitQuiz(e, docId, pointsPerQuestion) {
 
   await loadUserData();
   renderNav();
+  // Mostra el segell de lacre si l'alumne ha guanyat punts nous (possible medalla nova)
+  if (pointsToAdd > 0 && typeof showProfileWaxSeal === 'function') {
+    showProfileWaxSeal();
+  }
   renderFeedbackModal(score, total, newQuizPoints, maxPossiblePoints, pointsToAdd, stats, allQuestionFeedbackItems, false, isDailyBonusApplied);
 }
 

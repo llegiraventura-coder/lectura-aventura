@@ -254,6 +254,26 @@ function updateFooterLang() {
   if (changelog) changelog.textContent = isEn() ? 'Chronicle \u00b7 v0.49.1' : 'Cr\u00f2nica \u00b7 v0.49.1';
 }
 
+// ===== SEGELL DE LACRE VERMELL — Indicador de nova medalla =====
+function showProfileWaxSeal() {
+  try { localStorage.setItem('la_unseen_medal', '1'); } catch(e) {}
+  var seal = document.getElementById('profile-wax-seal');
+  if (seal) {
+    seal.classList.remove('hidden', 'wax-seal-break');
+  }
+}
+
+function breakProfileWaxSeal() {
+  try { localStorage.removeItem('la_unseen_medal'); } catch(e) {}
+  var seal = document.getElementById('profile-wax-seal');
+  if (!seal || seal.classList.contains('hidden')) return;
+  seal.classList.add('wax-seal-break');
+  setTimeout(function() {
+    seal.classList.add('hidden');
+    seal.classList.remove('wax-seal-break');
+  }, 260);
+}
+
 function setAppLanguage(lang) {
   currentLang = lang;
   try { localStorage.setItem('lectura_aventura_lang', lang); } catch (e) {}
@@ -310,7 +330,8 @@ function renderNav() {
         </button>
       ` : ''}
 
-      <div onclick="renderReaderPassport()" title="${isEn() ? 'Open my Reader Passport & Rewards' : 'Obrir el meu Passaport Lector i Premis'}" class="cursor-pointer flex items-center bg-indigo-800/80 hover:bg-indigo-900 backdrop-blur-sm px-3 py-1.5 rounded-xl border border-indigo-400/40 hover:border-amber-300/60 space-x-3 shadow-inner transition group">
+      <div onclick="renderReaderPassport()" title="${isEn() ? 'Open my Reader Passport & Rewards' : 'Obrir el meu Passaport Lector i Premis'}" class="relative cursor-pointer flex items-center bg-indigo-800/80 hover:bg-indigo-900 backdrop-blur-sm px-3 py-1.5 rounded-xl border border-indigo-400/40 hover:border-amber-300/60 space-x-3 shadow-inner transition group">
+        <span id="profile-wax-seal" class="hidden"><i class="fa-solid fa-book-open"></i></span>
         <div class="w-8 h-8 rounded-full bg-gradient-to-tr ${rank.color} text-white flex items-center justify-center text-sm shadow group-hover:scale-105 transition">
           <i class="fa-solid ${rank.icon}"></i>
         </div>
@@ -329,6 +350,10 @@ function renderNav() {
       </div>
     `;
     updateUnreadFeedbackBadge();
+    // Restaura el segell de lacre si hi ha una medalla pendent de veure
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('la_unseen_medal') === '1') {
+      showProfileWaxSeal();
+    }
   } else {
     nav.innerHTML = `<button onclick="renderLogin()" class="bg-indigo-500 hover:bg-indigo-400 text-white font-semibold px-4 py-2 rounded-xl text-sm transition shadow">${isEn() ? 'Log In' : 'Inicia Sessió'}</button>`;
   }
@@ -465,6 +490,7 @@ function getLocalizedTaxonomyLabel(tKey) {
 async function renderReaderPassport(targetUser) {
   if (!currentUser && !targetUser) { renderLogin(); return; }
   stopSpeechSynthesis();
+  breakProfileWaxSeal();
 
   const app = document.getElementById('app');
   if (!app) return;

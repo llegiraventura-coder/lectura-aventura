@@ -111,6 +111,7 @@ function unlockChronicleReaderMedal() {
   }
 
   showChronicleMedalUnlockedModal();
+  if (typeof showProfileWaxSeal === 'function') { showProfileWaxSeal(); }
 }
 
 function showChronicleMedalUnlockedModal() {

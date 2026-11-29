@@ -1569,6 +1569,8 @@ async function saveReading(e) {
       if (isUserAdminOrCreator()) {
         userPoints += 1;
         await db.collection("users").doc(currentUser.uid).set({ points: userPoints }, { merge: true });
+        // Mostra el segell de lacre per al docent (possible medalla nova per punts)
+        if (typeof showProfileWaxSeal === 'function') { showProfileWaxSeal(); }
       }
 
       const countSnap = await db.collection(getReadingsCollection()).get();
