@@ -450,16 +450,37 @@ function getLocalizedTaxonomyLabel(tKey) {
   return tCfg.label;
 }
 
-async function renderReaderPassport() {
-  if (!currentUser) { renderLogin(); return; }
+async function renderReaderPassport(targetUser) {
+  if (!currentUser && !targetUser) { renderLogin(); return; }
   stopSpeechSynthesis();
 
   const app = document.getElementById('app');
   if (!app) return;
 
-  const isCreator = isUserAdminOrCreator();
-  const displayName = userDisplayName || currentUser.email.split('@')[0];
-  const rank = isCreator ? getTeacherRankDetails(userPoints, currentUser.email) : getRankDetails(userPoints);
+  const activeUser = targetUser || currentUser;
+  const isTeacherUser = !!(
+    (typeof isUserAdminOrCreator === 'function' && isUserAdminOrCreator()) ||
+    (typeof userRole !== 'undefined' && ['docent', 'teacher', 'mestre', 'profesor', 'colaborador', 'admin'].includes(String(userRole).toLowerCase())) ||
+    (typeof role !== 'undefined' && ['docent', 'teacher', 'mestre', 'profesor', 'colaborador', 'admin'].includes(String(role).toLowerCase())) ||
+    (activeUser && (
+      (activeUser.role && ['docent', 'teacher', 'mestre', 'profesor', 'colaborador', 'admin'].includes(String(activeUser.role).toLowerCase())) ||
+      (activeUser.userRole && ['docent', 'teacher', 'mestre', 'profesor', 'colaborador', 'admin'].includes(String(activeUser.userRole).toLowerCase())) ||
+      activeUser.isTeacher === true ||
+      activeUser.isDocent === true ||
+      (activeUser.email && typeof ADMIN_SUPREMO_EMAIL !== 'undefined' && activeUser.email === ADMIN_SUPREMO_EMAIL)
+    )) ||
+    (typeof currentUser !== 'undefined' && currentUser && (
+      (currentUser.role && ['docent', 'teacher', 'mestre', 'profesor', 'colaborador', 'admin'].includes(String(currentUser.role).toLowerCase())) ||
+      (currentUser.userRole && ['docent', 'teacher', 'mestre', 'profesor', 'colaborador', 'admin'].includes(String(currentUser.userRole).toLowerCase())) ||
+      currentUser.isTeacher === true ||
+      currentUser.isDocent === true ||
+      (currentUser.email && typeof ADMIN_SUPREMO_EMAIL !== 'undefined' && currentUser.email === ADMIN_SUPREMO_EMAIL)
+    ))
+  );
+
+  const isCreator = isTeacherUser;
+  const displayName = (activeUser && (activeUser.displayName || activeUser.name)) || userDisplayName || (currentUser && currentUser.email ? currentUser.email.split('@')[0] : '');
+  const rank = isCreator ? getTeacherRankDetails(userPoints, currentUser ? currentUser.email : '') : getRankDetails(userPoints);
 
   app.innerHTML = '<div class="text-center py-12"><i class="fa-solid fa-spinner fa-spin text-4xl text-indigo-600"></i><p class="mt-2 text-slate-500 font-medium">' + (isEn() ? 'Loading your Reading Passport...' : 'Carregant el teu Passaport Lector...') + '</p></div>';
 
@@ -1070,7 +1091,8 @@ async function renderReaderPassport() {
         </div>
       </div>
 
-      <!-- BLOC 3: COM ES GUANYEN PUNTS? (REGLES DEL JOC) -->
+      <!-- BLOC 3: COM ES GUANYEN PUNTS? (REGLES DEL JOC - NOMÉS PER A LECTORS/ALUMNES) -->
+      ${!isTeacherUser ? `
       <div class="bg-amber-50/80 p-5 rounded-2xl border border-amber-200/90 space-y-3">
         <h3 class="text-sm font-black text-amber-950 flex items-center gap-2">
           <i class="fa-solid fa-circle-question text-amber-600"></i> ${isEn() ? 'How can I earn more points and level up?' : 'Com puc aconseguir més punts i pujar de nivell?'}
@@ -1090,6 +1112,7 @@ async function renderReaderPassport() {
           </div>
         </div>
       </div>
+      ` : ''}
     </div>
   `;
   if (window.lucide && typeof lucide.createIcons === 'function') {
