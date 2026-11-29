@@ -82,6 +82,18 @@ async function loadUserData() {
       if (currentUser.email === ADMIN_SUPREMO_EMAIL && role === 'alumne') role = 'docent';
       userRole = role;
       userCompletedReadings = data.completedReadings || [];
+      userUnlockedBadges = Array.isArray(data.unlockedBadges) ? data.unlockedBadges : (Array.isArray(data.medals) ? data.medals : []);
+      if (typeof isChronicleReaderUnlocked === 'function' && isChronicleReaderUnlocked() && !userUnlockedBadges.includes(CHRONICLE_MEDAL_ID)) {
+        userUnlockedBadges.push(CHRONICLE_MEDAL_ID);
+      }
+      if (userUnlockedBadges.includes(CHRONICLE_MEDAL_ID)) {
+        try {
+          localStorage.setItem('lectura_aventura_medal_chronicle_reader', 'true');
+          if (currentUser && currentUser.uid) {
+            localStorage.setItem('lectura_aventura_medal_chronicle_reader_' + currentUser.uid, 'true');
+          }
+        } catch(e) {}
+      }
       userScores = data.scores || {};
       userReadingHistory = data.readingHistory || {};
       userTaxonomyStats = Object.assign({ literal: 0, inferential: 0, figurative: 0, opinion: 0, creative: 0 }, data.taxonomyStats || {});
@@ -954,6 +966,27 @@ async function renderReaderPassport(targetUser) {
     }
   ];
 
+  const isChronicleUnlocked = typeof isChronicleReaderUnlocked === 'function' && isChronicleReaderUnlocked();
+  achievements.push({
+    id: typeof CHRONICLE_MEDAL_ID !== 'undefined' ? CHRONICLE_MEDAL_ID : 'chronicle_reader',
+    isSecret: true,
+    unlocked: isChronicleUnlocked,
+    title: isChronicleUnlocked
+      ? (isEn() ? "Chronicle Reader" : "Lector de la Crònica")
+      : (isEn() ? "Secret Medal" : "Medalla Secreta"),
+    desc: isChronicleUnlocked
+      ? (isEn() ? "You browsed the Book of Chronicles back to the Academy's origins." : "Has fullejat el Llibre de Cròniques fins als orígens de l'Acadèmia.")
+      : (isEn() ? "???" : "???"),
+    requirement: isChronicleUnlocked
+      ? (isEn() ? "Browse the Book of Chronicles back to Folio 1" : "Fullejar el Llibre de Cròniques fins al Foli 1")
+      : (isEn() ? "Hidden exploration milestone" : "Assoliment ocult d'exploració"),
+    progress: isChronicleUnlocked
+      ? (isEn() ? "Achieved!" : "Aconseguida!")
+      : (isEn() ? "Pending" : "Pendent"),
+    icon: isChronicleUnlocked ? "fa-book-bookmark" : "fa-key",
+    color: "bg-[#5c191f]"
+  });
+
   let badgesGridHTML = '';
   achievements.forEach(function(ach) {
     const isUnlocked = !!ach.unlocked;
@@ -1075,10 +1108,10 @@ async function renderReaderPassport(targetUser) {
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 pb-3">
           <div>
             <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-              <i class="fa-solid fa-medal text-indigo-600"></i> ${isCreator ? (isEn() ? 'Teacher & Creator Medals (' + unlockedBadgesCount + ' / 8)' : 'Medalles de Docent i Creador (' + unlockedBadgesCount + ' / 8)') : (isEn() ? 'Medals (' + unlockedBadgesCount + ' / ' + achievements.length + ')' : 'Medalles (' + unlockedBadgesCount + ' / ' + achievements.length + ')')}
+              <i class="fa-solid fa-medal text-indigo-600"></i> ${isCreator ? (isEn() ? 'Teacher & Creator Medals (' + unlockedBadgesCount + ' / ' + achievements.length + ')' : 'Medalles de Docent i Creador (' + unlockedBadgesCount + ' / ' + achievements.length + ')') : (isEn() ? 'Medals (' + unlockedBadgesCount + ' / ' + achievements.length + ')' : 'Medalles (' + unlockedBadgesCount + ' / ' + achievements.length + ')')}
             </h2>
             <p class="text-xs text-slate-500">
-              ${isCreator ? (isEn() ? 'Complete pedagogical, creation, and classroom milestones to unlock all 8 teacher medals.' : 'Completa fites pedagògiques, de creació i de dinamització d\'aules per aconseguir les 8 medalles docents.') : (isEn() ? 'Complete challenges of perseverance, accuracy, and reading variety to earn all 11 medals.' : 'Completa reptes de constància, precisió i varietat de lectures per aconseguir les 11 medalles.')}
+              ${isCreator ? (isEn() ? 'Complete pedagogical, creation, and classroom milestones to unlock all teacher medals.' : 'Completa fites pedagògiques, de creació i de dinamització d\'aules per aconseguir totes les medalles docents.') : (isEn() ? 'Complete challenges of perseverance, accuracy, and reading variety to earn all medals.' : 'Completa reptes de constància, precisió i varietat de lectures per aconseguir totes les medalles.')}
             </p>
           </div>
           <span class="text-xs font-extrabold bg-indigo-50 text-indigo-800 px-3 py-1 rounded-xl border border-indigo-200 self-start sm:self-auto">

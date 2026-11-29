@@ -779,6 +779,10 @@ function renderChangelogPage() {
 
     window.chronicleCurrentFolio = cur;
 
+    if (cur === 1 && typeof unlockChronicleReaderMedal === 'function') {
+      unlockChronicleReaderMedal();
+    }
+
     const container = document.getElementById('chronicle-pages-container');
     if (container && typeof window.renderBookSpreadHTML === 'function') {
       container.classList.remove('page-turn-anim');
@@ -895,6 +899,10 @@ function renderChangelogPage() {
   document.documentElement.scrollTop = 0;
   document.body.scrollTop = 0;
   if (app) app.scrollTop = 0;
+
+  if (currentPage === 1 && typeof unlockChronicleReaderMedal === 'function') {
+    unlockChronicleReaderMedal();
+  }
 }
 
 function renderLogin() {

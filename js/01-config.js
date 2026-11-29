@@ -66,6 +66,95 @@ const FEEDBACK_COLLECTION = "teacher_feedback";
 const ADMIN_SUPREMO_EMAIL = "scasas26@xtec.cat";
 const APP_VERSION = "v0.49.1";
 const CHRONICLE_FOOTER_LABEL = "Crònica · v0.49.1";
+const CHRONICLE_MEDAL_ID = "chronicle_reader";
+
+function isChronicleReaderUnlocked() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      if (localStorage.getItem('lectura_aventura_medal_chronicle_reader') === 'true') return true;
+      if (typeof currentUser !== 'undefined' && currentUser && currentUser.uid) {
+        if (localStorage.getItem('lectura_aventura_medal_chronicle_reader_' + currentUser.uid) === 'true') return true;
+      }
+    }
+    if (typeof userUnlockedBadges !== 'undefined' && Array.isArray(userUnlockedBadges) && userUnlockedBadges.includes(CHRONICLE_MEDAL_ID)) {
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function unlockChronicleReaderMedal() {
+  if (isChronicleReaderUnlocked()) return;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('lectura_aventura_medal_chronicle_reader', 'true');
+      if (typeof currentUser !== 'undefined' && currentUser && currentUser.uid) {
+        localStorage.setItem('lectura_aventura_medal_chronicle_reader_' + currentUser.uid, 'true');
+      }
+    }
+  } catch (e) {}
+
+  if (typeof userUnlockedBadges !== 'undefined' && Array.isArray(userUnlockedBadges)) {
+    if (!userUnlockedBadges.includes(CHRONICLE_MEDAL_ID)) {
+      userUnlockedBadges.push(CHRONICLE_MEDAL_ID);
+    }
+  }
+
+  if (typeof currentUser !== 'undefined' && currentUser && currentUser.uid && typeof db !== 'undefined' && db && typeof firebase !== 'undefined' && firebase.firestore) {
+    try {
+      db.collection("users").doc(currentUser.uid).set({
+        unlockedBadges: firebase.firestore.FieldValue.arrayUnion(CHRONICLE_MEDAL_ID)
+      }, { merge: true }).catch(function(err) {
+        console.warn("No s'ha pogut desar la medalla a Firestore:", err);
+      });
+    } catch (err) {}
+  }
+
+  showChronicleMedalUnlockedModal();
+}
+
+function showChronicleMedalUnlockedModal() {
+  const container = document.getElementById('feedback-modal-container');
+  if (!container) return;
+
+  const isEnglish = typeof isEn === 'function' ? isEn() : false;
+  const medalTitle = isEnglish ? 'Chronicle Reader' : 'Lector de la Crònica';
+  const medalDesc = isEnglish ? 'You browsed the Book of Chronicles back to the Academy\'s origins.' : 'Has fullejat el Llibre de Cròniques fins als orígens de l\'Acadèmia.';
+  const tagText = isEnglish ? 'SECRET MEDAL UNLOCKED!' : 'NOVA MEDALLA SECRETA DESBLOQUEJADA!';
+
+  container.innerHTML = `
+    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-gradient-to-b from-[#3b0f13] to-[#25080b] p-6 sm:p-7 rounded-3xl max-w-md w-full text-center space-y-4 shadow-2xl border-2 border-amber-400/80 relative text-amber-50">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-400 via-amber-300 to-amber-500 text-slate-950 flex items-center justify-center text-3xl mx-auto shadow-xl border-2 border-amber-200">
+          <i class="fa-solid fa-book-bookmark"></i>
+        </div>
+        
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest bg-amber-400/20 text-amber-300 border border-amber-400/40">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i> ${tagText}
+          </div>
+          <h3 class="text-xl sm:text-2xl font-black font-academy-brand text-amber-100 tracking-wide">
+            ${medalTitle}
+          </h3>
+          <p class="text-xs sm:text-sm text-amber-200/90 font-serif leading-relaxed pt-1">
+            ${medalDesc}
+          </p>
+        </div>
+
+        <div class="pt-2 flex flex-col sm:flex-row gap-2 justify-center">
+          <button type="button" onclick="document.getElementById('feedback-modal-container').innerHTML=''; renderReaderPassport();" class="px-4 py-2.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-bold text-xs sm:text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-passport"></i>
+            <span>${isEnglish ? 'View my Passport' : 'Veure el meu Passaport'}</span>
+          </button>
+          <button type="button" onclick="document.getElementById('feedback-modal-container').innerHTML=''" class="px-4 py-2.5 bg-black/40 hover:bg-black/60 text-amber-200 hover:text-white font-bold text-xs sm:text-sm rounded-xl border border-amber-400/40 transition cursor-pointer">
+            <span>${isEnglish ? 'Keep Reading' : 'Continuar llegint'}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 const GEMINI_API_KEY_STORAGE = "lectura_aventura_gemini_key_v39";
 
 function getCachedGeminiKey() {

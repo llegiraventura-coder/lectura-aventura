@@ -195,6 +195,7 @@ Respon ÚNICAMENT amb un objecte JSON vàlid amb aquest format exacte:
     let currentLang = localStorage.getItem('lectura_aventura_lang') || 'ca';
     let userPoints = 0;
     let userRole = 'alumne';
+    let userUnlockedBadges = [];
     let userCompletedReadings = [];
     let userScores = {};
     let userReadingHistory = {};
