@@ -14,14 +14,14 @@ function renderChangelogPage() {
       date: "Novembre 2026",
       badge: "Edició Acadèmia Arcana & Biblioteca Clàssica",
       isCurrent: true,
-      summary: "Redisseny visual integral inspirat en les grans biblioteques clàssiques i arxius històrics: paleta càlida de pergamí, enquadernació en pell bordeus profund (#5c191f), rivets i filets de llautó daurat (#b89047), tipografia editorial d'època (Cinzel, Cormorant Garamond i Lora) i bafarades del glossari concebudes com a fitxes d'arxiu encastades.",
+      summary: "Redisseny visual integral inspirat en les grans biblioteques clàssiques i arxius històrics: paleta càlida de pergamí, enquadernació en pell bordeus profund (#5c191f), rivets i filets de llautó daurat (#b89047), tipografia editorial d'època (Cinzel, Cormorant Garamond i Lora), escut del Comtat Català i de l'acadèmia, bafarades del glossari com a fitxes d'arxiu encastades i refí de la fitxa de perfil docent.",
       highlights: [
-        "<strong>Paleta càlida de pergamí i llautó:</strong> Ambientació càlida de lectura amb fons de textura pergamí suau (--parchment-bg: #f3ece0, --parchment-card: #fbf7f0), tinta xinesa càlida (--ink-primary: #2a1f16) i rivets daurats de llautó (--brass-gold: #b89047).",
-        "<strong>Tipografia clàssica i editorial:</strong> Integració des de Google Fonts de Cinzel (marca i logotip), Cormorant Garamond (titulars i capçaleres solemnes) i Lora (cos del text de lectura d'alta llegibilitat).",
-        "<strong>Capçalera i peu d'enquadernació de luxe:</strong> Degradat bordeus d'enquadernació artesanal (#5c191f a #3b0f13) amb filets de llautó de 2px, medalló daurat amb ploma d'arxiu (fa-feather-pointed) a la capçalera i clau d'arxiu (fa-key) a la Crònica de versions.",
+        "<strong>Paleta càlida de pergamí, tinta i llautó:</strong> Ambientació immersiva d'estudi amb fons de textura de pergamí suau (--parchment-bg: #f3ece0, --parchment-card: #fbf7f0), tinta xinesa noble (--ink-primary: #2a1f16) i rivets daurats de llautó (--brass-gold: #b89047).",
+        "<strong>Tipografia clàssica i editorial:</strong> Integració des de Google Fonts de Cinzel (marca i titulars solemnes), Cormorant Garamond (capçaleres d'època) i Lora (cos del text de lectura d'alta llegibilitat).",
+        "<strong>Capçalera i peu d'enquadernació de luxe:</strong> Degradat bordeus d'enquadernació artesanal (#5c191f a #3b0f13) amb filets de llautó de 2px, escut del Comtat Català i de l'acadèmia amb presència ampliada (w-14 md:w-16) i clau d'arxiu (fa-key) al Llibre de Cròniques.",
         "<strong>Fitxes d'arxiu per al glossari:</strong> La bafarada flotant adopta un marc interior encastat de llautó (inset 0 0 0 4px rgba(184, 144, 71, 0.14)) i els termes del vocabulari adquireixen un refinat subratllat discontinu daurat sobre fons càlid.",
-        "<strong>Targetes i modals unificats:</strong> Harmonització dels contenidors (.bg-white) sobre paper setinat de pergamí amb rivets fins de llautó i transició suau dels accents índigo cap als tons bordeus i daurats.",
-        "<strong>Conservació íntegra DUA i accessibilitat:</strong> Compatibilitat absoluta amb el mode dislèxia (.font-dyslexic / OpenDyslexic), mode sèpia, mode fosc i retoladors fluorescents multitonals."
+        "<strong>Refí del perfil docent:</strong> Neteja del panell de perfil per als docents i creadors, suprimint el bloc explicatiu de punts d'alumne i centrant la vista exclusivament en la informació d'arxiu i les 8 medalles pedagògiques.",
+        "<strong>Harmonització i contrast òptim:</strong> Bàner de «La Lectura del Dia» amb tons de carmesí fosc i nit, contrast lluminós a prova d'accessibilitat i compatibilitat total amb els modes DUA (dislèxia, sèpia, fosc i retoladors fluorescents)."
       ]
     },
     {
@@ -547,87 +547,245 @@ function renderChangelogPage() {
     }
   ];
 
-  // RENDERITZAT DE LA FASE 2 (LLISTA INVERSA)
-  const phase2HTML = phase2Versions.map(v => `
-    <div class="p-5 rounded-2xl ${v.isCurrent ? 'bg-indigo-50/90 border-2 border-indigo-400 shadow-sm' : 'bg-white border border-slate-200 shadow-2xs'} space-y-2.5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 flex-wrap">
-          <span class="font-mono text-xs font-black px-2.5 py-1 rounded-lg ${v.isCurrent ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-amber-300'}">${v.version}</span>
-          <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${v.isCurrent ? 'bg-amber-300 text-slate-950' : 'bg-indigo-100 text-indigo-800'}">${v.badge}</span>
-        </div>
-        <span class="text-xs font-mono text-slate-400 font-semibold">${v.date}</span>
-      </div>
-      <p class="text-sm font-black text-slate-900">${v.summary}</p>
-      <ul class="list-disc list-inside text-xs text-slate-700 space-y-1">
-        ${v.highlights.map(h => `<li>${h}</li>`).join('')}
-      </ul>
-    </div>
-  `).join('');
+  // CONSOLIDACIÓ ÍNTEGRA DE TOTES LES CRÒNIQUES (ORDRE CRONOLÒGIC REAL: DEL PASSAT AL PRESENT)
+  const allChronicleEntries = [
+    ...phase2Versions,
+    ...phase1Rows.flatMap(row => row.blocks)
+  ].reverse();
+  window.allChronicleEntries = allChronicleEntries;
 
-  // RENDERITZAT DE LA FASE 1 (4 FILES AMB 3 BLOCS)
-  const phase1HTML = phase1Rows.map(row => `
-    <div class="space-y-3">
-      <h3 class="text-xs font-black text-slate-500 uppercase tracking-wider flex items-center gap-2">
-        <span>${row.title}</span>
-      </h3>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        ${row.blocks.map(b => `
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs hover:shadow-md transition flex flex-col justify-between space-y-3">
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-lg border ${b.color}">${b.badge}</span>
-                <span class="text-[11px] font-mono text-slate-400">${b.date}</span>
+  const entriesPerFolio = 4;
+  const totalFolios = Math.max(1, Math.ceil(allChronicleEntries.length / entriesPerFolio));
+  const currentPage = totalFolios;
+  window.chronicleTotalFolios = totalFolios;
+  window.chronicleCurrentFolio = currentPage;
+
+  window.renderBookEntryCard = function(v) {
+    if (!v) return '';
+    const isCur = !!v.isCurrent;
+    const badgeText = v.badge || '';
+    const titleText = isCur ? (badgeText || v.summary) : (v.summary || badgeText);
+
+    return `
+      <div class="${isCur ? 'book-archival-entry-current p-4 sm:p-5 rounded-2xl' : 'book-archival-entry p-3.5 sm:p-4 rounded-xl'} space-y-2.5 transition">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-mono text-xs font-black px-2.5 py-0.5 rounded-md ${isCur ? 'bg-[#5C191F] text-amber-300 border border-amber-400/60 shadow-xs' : 'bg-[#4A1217] text-amber-200 border border-amber-500/40'} tracking-wider shrink-0">
+              ${escapeHtmlAttr(v.version)}
+            </span>
+            ${isCur ? `
+              <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-xs border border-amber-600/50">
+                <i class="fa-solid fa-crown text-[9px] mr-1"></i>${isEn() ? 'CURRENT EDITION' : 'EDICIÓ ACTUAL'}
+              </span>
+            ` : `
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100/80 text-amber-950 border border-amber-300/70">
+                ${escapeHtmlAttr(badgeText)}
+              </span>
+            `}
+          </div>
+          <span class="text-[11px] font-mono text-amber-900/70 font-semibold">
+            <i class="fa-regular fa-calendar mr-1 text-amber-700/80"></i>${escapeHtmlAttr(v.date || '')}
+          </span>
+        </div>
+
+        <div>
+          <h3 class="font-academy-brand text-xs sm:text-sm font-bold text-[#3B0F13] leading-snug tracking-wide">
+            ${escapeHtmlAttr(titleText)}
+          </h3>
+          ${isCur ? `
+            <p class="text-xs text-[#2A1F16]/90 font-serif leading-relaxed mt-1">
+              ${escapeHtmlAttr(v.summary)}
+            </p>
+          ` : ''}
+        </div>
+
+        ${v.highlights && v.highlights.length > 0 ? `
+          <ul class="space-y-1.5 text-xs text-[#2A1F16]/90 font-serif leading-snug pt-1">
+            ${v.highlights.map(h => `
+              <li class="flex items-start gap-1.5">
+                <i class="fa-solid fa-feather-pointed text-[10px] text-amber-700 mt-0.5 shrink-0"></i>
+                <span class="leading-relaxed">${h}</span>
+              </li>
+            `).join('')}
+          </ul>
+        ` : ''}
+      </div>
+    `;
+  };
+
+  window.renderBookSpreadHTML = function(folio) {
+    const startIdx = (folio - 1) * entriesPerFolio;
+    const leftEntries = allChronicleEntries.slice(startIdx, startIdx + 2);
+    const rightEntries = allChronicleEntries.slice(startIdx + 2, startIdx + 4);
+
+    return `
+      <div class="book-parchment-spread rounded-2xl relative overflow-hidden min-h-[500px]">
+        <!-- Plec central (llom del llibre) visible en pantalles grans -->
+        <div class="hidden md:block absolute inset-y-0 left-1/2 -translate-x-1/2 w-10 book-spine-crease pointer-events-none z-10"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 relative z-0">
+          <!-- PÀGINA ESQUERRA -->
+          <div class="p-4 sm:p-5 md:p-6 md:border-r md:border-amber-900/15 space-y-4 flex flex-col justify-between">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between pb-2 border-b border-amber-900/15 text-[11px] font-serif text-amber-900/60 uppercase tracking-widest">
+                <span>📖 ${isEn() ? 'Left Folio' : 'Pàgina Esquerra'}</span>
+                <span>Lectura Aventura</span>
               </div>
-              <div class="font-mono text-xs font-black text-indigo-700">${b.version}</div>
-              <h4 class="font-bold text-slate-800 text-sm leading-snug">${b.summary}</h4>
-              <ul class="list-disc list-inside text-xs text-slate-600 space-y-1">
-                ${b.highlights.map(h => `<li>${h}</li>`).join('')}
-              </ul>
+              ${leftEntries.map(window.renderBookEntryCard).join('')}
+            </div>
+            <div class="pt-2 text-center text-[10px] font-mono text-amber-900/40">
+              · ${(folio * 2) - 1} ·
             </div>
           </div>
-        `).join('')}
+
+          <!-- PÀGINA DRETA -->
+          <div class="p-4 sm:p-5 md:p-6 space-y-4 flex flex-col justify-between border-t md:border-t-0 border-amber-900/15">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between pb-2 border-b border-amber-900/15 text-[11px] font-serif text-amber-900/60 uppercase tracking-widest">
+                <span>${isEn() ? 'Chronicles Codex' : 'Còdex de Cròniques'}</span>
+                <span>${isEn() ? 'Right Folio' : 'Pàgina Dreta'} 📖</span>
+              </div>
+              ${rightEntries.length > 0 ? rightEntries.map(window.renderBookEntryCard).join('') : `
+                <div class="p-8 text-center text-amber-900/50 italic font-serif flex flex-col items-center justify-center space-y-2 py-16">
+                  <i class="fa-solid fa-scroll text-3xl text-amber-800/30"></i>
+                  <p>${isEn() ? 'End of the historical record.' : 'Final del registre històric de cròniques.'}</p>
+                  <span class="text-xs font-mono text-amber-800/40">Lectura Aventura · Anno Domini MMXXVI</span>
+                </div>
+              `}
+            </div>
+            <div class="pt-2 text-center text-[10px] font-mono text-amber-900/40">
+              · ${folio * 2} ·
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
-  `).join('');
+    `;
+  };
+
+  window.changeChronicleFolio = function(action) {
+    const total = window.chronicleTotalFolios || 1;
+    let cur = window.chronicleCurrentFolio || total;
+
+    if (action === 'prev') {
+      if (cur > 1) cur--;
+    } else if (action === 'next') {
+      if (cur < total) cur++;
+    } else if (typeof action === 'number') {
+      cur = Math.max(1, Math.min(total, action));
+    }
+
+    window.chronicleCurrentFolio = cur;
+
+    const container = document.getElementById('chronicle-pages-container');
+    if (container && typeof window.renderBookSpreadHTML === 'function') {
+      container.classList.remove('page-turn-anim');
+      void container.offsetWidth; // Force reflow
+      container.innerHTML = window.renderBookSpreadHTML(cur);
+      container.classList.add('page-turn-anim');
+    }
+
+    const indicator = document.getElementById('chronicle-folio-indicator');
+    if (indicator) {
+      indicator.textContent = isEn() ? ('Folio ' + cur + ' of ' + total) : ('Foli ' + cur + ' de ' + total);
+    }
+
+    const prevBtn = document.getElementById('chronicle-prev-btn');
+    const nextBtn = document.getElementById('chronicle-next-btn');
+    if (prevBtn) prevBtn.disabled = (cur <= 1);
+    if (nextBtn) nextBtn.disabled = (cur >= total);
+
+    const topAnchor = document.getElementById('chronicle-book-top');
+    if (topAnchor) {
+      topAnchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  if (!window._chronicleKeyNavRegistered) {
+    window._chronicleKeyNavRegistered = true;
+    document.addEventListener('keydown', function(e) {
+      const el = document.getElementById('chronicle-pages-container');
+      if (!el) return;
+      if (e.key === 'ArrowLeft') {
+        window.changeChronicleFolio('prev');
+      } else if (e.key === 'ArrowRight') {
+        window.changeChronicleFolio('next');
+      }
+    });
+  }
 
   app.innerHTML = `
-    <div class="max-w-6xl mx-auto space-y-8 pb-8">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
-        <div>
-          <button onclick="resetFiltersAndRenderCatalog()" class="text-slate-500 hover:text-slate-800 text-sm font-medium inline-flex items-center mb-2">
-            <i class="fa-solid fa-arrow-left mr-1"></i> Tornar al catàleg
-          </button>
-          <h1 class="text-2xl md:text-3xl font-black text-slate-800 flex items-center gap-2.5">
-            <i class="fa-solid fa-code-branch text-indigo-600"></i> Historial de Versions
-          </h1>
-          <p class="text-xs md:text-sm text-slate-500 mt-1">Evolució completa de Lectura Aventura — Fase 2 i Fase 1</p>
-        </div>
-        <span class="text-xs font-mono font-bold bg-amber-100 text-amber-900 px-3.5 py-1.5 rounded-xl border border-amber-300 self-start sm:self-center shadow-2xs">
-          Versió Actual: v0.49.0
+    <div id="chronicle-book-top" class="max-w-6xl mx-auto space-y-4 pb-12 px-2 sm:px-4">
+      <!-- Barra superior: retorn al catàleg -->
+      <div class="flex items-center justify-between">
+        <button onclick="resetFiltersAndRenderCatalog()" class="text-amber-900 hover:text-amber-950 font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-arrow-left"></i> ${isEn() ? 'Back to catalog' : 'Tornar al catàleg'}
+        </button>
+        <span class="text-xs font-serif italic text-amber-900/80">
+          ${isEn() ? 'Reading Adventure Chronicles Codex' : 'Còdex de Cròniques de Lectura Aventura'}
         </span>
       </div>
 
-      <!-- BLOC SUPERIOR: FASE 2 (ORDRE INVERS - LA MÉS RECENT A DALT) -->
-      <section class="space-y-4">
-        <div class="flex items-center gap-2.5">
-          <span class="bg-indigo-600 text-white text-xs font-black uppercase tracking-wider px-3 py-1 rounded-lg shadow-2xs">Fase 2</span>
-          <h2 class="text-lg font-black text-slate-800">Noves Funcionalitats, DUA, Passaport Lector i IA (Ordre invers)</h2>
-        </div>
-        <div class="space-y-3">
-          ${phase2HTML}
-        </div>
-      </section>
+      <!-- EL LLIBRE ENQUADERNAT (COBERTA EN PELL BORDEUS AMB FILET DE LLAUTÓ I CANTONERES) -->
+      <div class="book-leather-binding rounded-3xl p-3 sm:p-5 md:p-7 relative shadow-2xl">
+        <!-- Cantoneres de llautó daurades -->
+        <div class="book-corner book-corner-tl"></div>
+        <div class="book-corner book-corner-tr"></div>
+        <div class="book-corner book-corner-bl"></div>
+        <div class="book-corner book-corner-br"></div>
 
-      <!-- BLOC INFERIOR: FASE 1 (4 FILES AMB BLOCS DE 3) -->
-      <section class="space-y-6 pt-6 border-t-2 border-slate-200">
-        <div class="flex items-center gap-2.5">
-          <span class="bg-slate-800 text-amber-300 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-lg shadow-2xs">Fase 1</span>
-          <h2 class="text-lg font-black text-slate-800">Fonaments i Evolució Històrica</h2>
+        <!-- Capçalera del volum sobre pell i llautó -->
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 mb-4 border-b border-amber-400/40">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest bg-black/40 text-amber-300 border border-amber-400/40">
+              <i class="fa-solid fa-scroll text-amber-300"></i> ${isEn() ? 'ACADEMY ARCHIVE' : 'ARXIU DE L\'ACADÈMIA'}
+            </div>
+            <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold font-academy-brand text-amber-50 tracking-wide flex items-center gap-2.5">
+              <i class="fa-solid fa-book-journal-whills text-amber-300"></i>
+              <span>${isEn() ? 'Academy Book of Chronicles' : 'Llibre de Cròniques de l\'Acadèmia'}</span>
+            </h1>
+            <p class="text-xs text-amber-200/90 font-serif italic">
+              ${isEn() ? 'Historical record of editions and milestones of Reading Adventure' : 'Registre històric d\'edicions i fites de Lectura Aventura'}
+            </p>
+          </div>
+
+          <div class="shrink-0 flex items-center gap-2.5 bg-black/35 border border-amber-400/50 px-3.5 py-2 rounded-xl">
+            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center text-xs font-bold shadow">
+              <i class="fa-solid fa-crown"></i>
+            </div>
+            <div class="text-left font-mono">
+              <span class="block text-[9px] uppercase font-bold text-amber-300/80 tracking-wider">${isEn() ? 'Active Edition' : 'Edició Vigent'}</span>
+              <span class="text-xs font-black text-amber-100">v0.49.0</span>
+            </div>
+          </div>
         </div>
-        <div class="space-y-6">
-          ${phase1HTML}
+
+        <!-- LES PÀGINES DEL LLIBRE (DOBLE PÀGINA DE PERGAMÍ AMB PLECS I 4 EDICIONS) -->
+        <div id="chronicle-pages-container" class="page-turn-anim">
+          ${window.renderBookSpreadHTML(currentPage)}
         </div>
-      </section>
+
+        <!-- BARRA INFERIOR DE PEU DE PÀGINA DEL LLIBRE (PAGINACIÓ INTERACTIVA) -->
+        <div class="mt-4 pt-4 border-t border-amber-400/40 flex items-center justify-between gap-2 flex-wrap">
+          <button id="chronicle-prev-btn" onclick="changeChronicleFolio('prev')" ${currentPage <= 1 ? 'disabled' : ''} class="book-nav-plate px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-serif font-bold flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-chevron-left text-xs"></i>
+            <span>${isEn() ? '◄ Previous page' : '◄ Pàgina anterior'}</span>
+          </button>
+
+          <div class="text-center">
+            <span id="chronicle-folio-indicator" class="font-serif italic font-bold text-sm sm:text-base text-amber-100 tracking-wide">
+              ${isEn() ? ('Folio ' + currentPage + ' of ' + totalFolios) : ('Foli ' + currentPage + ' de ' + totalFolios)}
+            </span>
+            <span class="block text-[9px] uppercase font-mono text-amber-300/80 tracking-widest">
+              ${isEn() ? '4 EDITIONS PER SPREAD' : '4 EDICIONS PER DOBLE PÀGINA'}
+            </span>
+          </div>
+
+          <button id="chronicle-next-btn" onclick="changeChronicleFolio('next')" ${currentPage >= totalFolios ? 'disabled' : ''} class="book-nav-plate px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-serif font-bold flex items-center gap-2 cursor-pointer">
+            <span>${isEn() ? 'Next page ►' : 'Pàgina següent ►'}</span>
+            <i class="fa-solid fa-chevron-right text-xs"></i>
+          </button>
+        </div>
+      </div>
     </div>
   `;
   window.scrollTo({ top: 0, behavior: 'instant' });
