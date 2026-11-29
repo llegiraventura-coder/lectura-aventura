@@ -230,8 +230,16 @@ function isEn() { return currentLang === 'en'; }
 function updateFooterLang() {
   const tagline = document.getElementById('footer-tagline');
   const changelog = document.getElementById('footer-changelog-label');
-  if (tagline) tagline.textContent = '\u00a9 Lectura Aventura \u2014 ' + (isEn() ? 'Reading Comprehension Educational Platform' : 'Plataforma Educativa de Compresi\u00f3 Lectora');
-  if (changelog) changelog.textContent = 'v0.48.0 \u2014 ' + (isEn() ? 'Version history' : 'Historial de versions');
+  if (tagline) {
+    const span = tagline.querySelector('span');
+    const text = isEn() ? 'Reading Comprehension Educational Platform' : 'Plataforma Educativa de Comprensi\u00f3 Lectora';
+    if (span) {
+      span.textContent = '\u00a9 Lectura Aventura \u2014 ' + text;
+    } else {
+      tagline.textContent = '\u00a9 Lectura Aventura \u2014 ' + text;
+    }
+  }
+  if (changelog) changelog.textContent = isEn() ? 'Chronicle \u00b7 v0.49.0' : 'Cr\u00f2nica \u00b7 v0.49.0';
 }
 
 function setAppLanguage(lang) {
