@@ -154,9 +154,52 @@ function getTranslatedCategory(cat) {
     'Teatre': 'Theatre',
     'Poesia': 'Poetry',
     'Tradició / Llegenda': 'Tradition / Legend',
-    'General': 'General'
+    'General': 'General',
+    'Projecte': 'Project',
+    'Acadèmica': 'Academic',
+    'Medi': 'Environment',
+    'Català': 'Catalan'
   };
   return map[cat] || cat;
+}
+
+function getCategoryBadgeMeta(cat) {
+  const styles = {
+    'Projecte':  { icon: 'fa-solid fa-diagram-project', badgeClass: 'bg-amber-100 text-amber-900 border-amber-300' },
+    'Acadèmica': { icon: 'fa-solid fa-graduation-cap',  badgeClass: 'bg-slate-100 text-slate-800 border-slate-300' },
+    'Medi':      { icon: 'fa-solid fa-leaf',            badgeClass: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
+    'Català':    { icon: 'fa-solid fa-feather-pointed', badgeClass: 'bg-rose-100 text-rose-900 border-rose-300' }
+  };
+  return styles[cat] || { icon: 'fa-solid fa-book-open', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' };
+}
+
+function buildCategoryOptionsHTML(selectedValue, includeAllOption) {
+  const literaryGenres = [
+    { value: 'Aventura',            emoji: '🧭', ca: 'Aventura',            en: 'Adventure' },
+    { value: 'Misteri',             emoji: '🔍', ca: 'Misteri',             en: 'Mystery' },
+    { value: 'Ciència-ficció',      emoji: '🚀', ca: 'Ciència-ficció',      en: 'Science fiction' },
+    { value: 'Teatre',              emoji: '🎭', ca: 'Teatre',              en: 'Theatre' },
+    { value: 'Poesia',              emoji: '📜', ca: 'Poesia',              en: 'Poetry' },
+    { value: 'Tradició / Llegenda', emoji: '🏛️', ca: 'Tradició / Llegenda', en: 'Tradition / Legend' },
+    { value: 'General',             emoji: '📖', ca: 'General',             en: 'General' }
+  ];
+  const curricularAreas = [
+    { value: 'Projecte',  emoji: '📐', ca: 'Projecte',  en: 'Project' },
+    { value: 'Acadèmica', emoji: '🎓', ca: 'Acadèmica', en: 'Academic' },
+    { value: 'Medi',      emoji: '🌿', ca: 'Medi',      en: 'Environment' },
+    { value: 'Català',    emoji: '🪶', ca: 'Català',    en: 'Catalan' }
+  ];
+  const renderOpts = (items) => items.map(item =>
+    `<option value="${item.value}" ${selectedValue === item.value ? 'selected' : ''}>${item.emoji} ${isEn() ? item.en : item.ca}</option>`
+  ).join('');
+
+  let html = '';
+  if (includeAllOption) {
+    html += `<option value="all" ${selectedValue === 'all' ? 'selected' : ''}>${isEn() ? '📚 All categories' : '📚 Totes les categories'}</option>`;
+  }
+  html += `<optgroup label="${isEn() ? 'Literary genres' : 'Gèneres literaris'}">${renderOpts(literaryGenres)}</optgroup>`;
+  html += `<optgroup label="${isEn() ? 'Subjects & Projects' : 'Àmbits i Projectes'}">${renderOpts(curricularAreas)}</optgroup>`;
+  return html;
 }
 
 function getRankDetails(points) {

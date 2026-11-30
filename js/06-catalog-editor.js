@@ -191,14 +191,7 @@ async function renderCatalog() {
 
             <div>
               <select id="category-select" onchange="applyCatalogFilters()" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
-                <option value="all" ${filterCategory === 'all' ? 'selected' : ''}>${isEn() ? '📚 All categories' : '📚 Totes les categories'}</option>
-                <option value="Aventura" ${filterCategory === 'Aventura' ? 'selected' : ''}>${isEn() ? '🧭 Adventure' : '🧭 Aventura'}</option>
-                <option value="Misteri" ${filterCategory === 'Misteri' ? 'selected' : ''}>${isEn() ? '🔍 Mystery' : '🔍 Misteri'}</option>
-                <option value="Ciència-ficció" ${filterCategory === 'Ciència-ficció' ? 'selected' : ''}>${isEn() ? '🚀 Science fiction' : '🚀 Ciència-ficció'}</option>
-                <option value="Teatre" ${filterCategory === 'Teatre' ? 'selected' : ''}>${isEn() ? '🎭 Theatre' : '🎭 Teatre'}</option>
-                <option value="Poesia" ${filterCategory === 'Poesia' ? 'selected' : ''}>${isEn() ? '📜 Poetry' : '📜 Poesia'}</option>
-                <option value="Tradició / Llegenda" ${filterCategory === 'Tradició / Llegenda' ? 'selected' : ''}>${isEn() ? '🏛️ Tradition / Legend' : '🏛️ Tradició / Llegenda'}</option>
-                <option value="General" ${filterCategory === 'General' ? 'selected' : ''}>${isEn() ? '📖 General' : '📖 General'}</option>
+                ${buildCategoryOptionsHTML(filterCategory, true)}
               </select>
             </div>
 
@@ -356,7 +349,10 @@ async function renderCatalog() {
               ${previewImgSrc ? '<div class="w-full h-36 mb-3 overflow-hidden rounded-xl bg-slate-100 border border-slate-200/60"><img src="' + previewImgSrc + '" alt="' + escapeHtmlAttr(data.title) + '" class="w-full h-full object-cover"></div>' : ''}
 
               <h3 class="font-bold text-slate-800 text-lg mb-1 line-clamp-2">${data.title || (isEn() ? 'Untitled' : 'Sense títol')}</h3>
-              <p class="text-xs font-semibold text-indigo-600 mb-2">${getTranslatedLevel(currentLevel)}${data.category ? (' · ' + (isEn() ? getTranslatedCategory(data.category) : data.category)) : ''}</p>
+              <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                <span class="text-xs font-semibold text-indigo-600">${getTranslatedLevel(currentLevel)}</span>
+                ${data.category ? (() => { const cm = getCategoryBadgeMeta(data.category); return `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${cm.badgeClass}"><i class="${cm.icon}"></i>${escapeHtmlAttr(getTranslatedCategory(data.category))}</span>`; })() : ''}
+              </div>
 
               ${bookAuthorName ? '<p class="text-xs text-slate-600 font-semibold mb-2 flex items-center gap-1.5"><i class="fa-solid fa-feather-pointed text-amber-600"></i><span>' + (isEn() ? 'Book author:' : "Autor/a de l'obra:") + ' <strong class="text-slate-900 font-bold">' + bookAuthorName + '</strong></span></p>' : ''}
 
@@ -719,13 +715,7 @@ async function renderEditor(docIdToEdit, cloneFromDocId, mode) {
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">${isEn() ? 'Category / Genre *' : 'Categoria / Gènere *'}</label>
             <select id="editor-category" class="w-full p-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
-              <option value="Aventura" ${initialData.category === 'Aventura' ? 'selected' : ''}>🧭 ${isEn() ? 'Adventure' : 'Aventura'}</option>
-              <option value="Misteri" ${initialData.category === 'Misteri' ? 'selected' : ''}>🔍 ${isEn() ? 'Mystery' : 'Misteri'}</option>
-              <option value="Ciència-ficció" ${initialData.category === 'Ciència-ficció' ? 'selected' : ''}>🚀 ${isEn() ? 'Science Fiction' : 'Ciència-ficció'}</option>
-              <option value="Teatre" ${initialData.category === 'Teatre' ? 'selected' : ''}>🎭 ${isEn() ? 'Theater' : 'Teatre'}</option>
-              <option value="Poesia" ${initialData.category === 'Poesia' ? 'selected' : ''}>📜 ${isEn() ? 'Poetry' : 'Poesia'}</option>
-              <option value="Tradició / Llegenda" ${initialData.category === 'Tradició / Llegenda' ? 'selected' : ''}>🏛️ ${isEn() ? 'Tradition / Legend' : 'Tradició / Llegenda'}</option>
-              <option value="General" ${initialData.category === 'General' ? 'selected' : ''}>📖 ${isEn() ? 'General' : 'General'}</option>
+              ${buildCategoryOptionsHTML(initialData.category, false)}
             </select>
           </div>
 

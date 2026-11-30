@@ -679,7 +679,7 @@ async function renderReader(docId) {
 
         <div class="flex flex-wrap items-center gap-2 mb-2">
           <span class="text-xs font-bold text-indigo-600 uppercase">${getTranslatedLevel(data.level || (isEn() ? 'Primary' : 'Primària'))}</span>
-          ${data.category ? '<span class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full">📚 ' + getTranslatedCategory(data.category) + '</span>' : ''}
+          ${data.category ? (() => { const cm = getCategoryBadgeMeta(data.category); return '<span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full border ' + cm.badgeClass + '"><i class="' + cm.icon + '"></i>' + getTranslatedCategory(data.category) + '</span>'; })() : ''}
           ${isVisualText ? '<span class="text-xs font-bold text-teal-800 bg-teal-100 border border-teal-200 px-2.5 py-0.5 rounded-full">' + (isEn() ? '🖼️ Visual Reading' : '🖼️ Lectura Visual') + '</span>' : ''}
           ${isCurrentlyAdapted ? '<span class="text-xs font-black text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-full">' + (isEn() ? '🌱 Adapted Version (UDL)' : '🌱 Versió Adaptada (DUA)') + '</span>' : ''}
         </div>
