@@ -10,10 +10,23 @@ function renderChangelogPage() {
   // FASE 2: LLISTA INVERSA (LA MÉS RECENT A DALT DE TOT)
   const phase2Versions = [
     {
+      version: "v0.50.0",
+      date: "Novembre 2026",
+      badge: "Vinculació d'Aules",
+      isCurrent: true,
+      summary: "Sistema de connexió directa entre docents i alumnes mitjançant el Codi de Docent, sincronització automàtica de centre i gestió des del perfil lector.",
+      highlights: [
+        "<strong>Validació del Codi de Docent al registre:</strong> En crear un compte com a alumne/a, el camp «Codi del teu Docent» valida en temps real si el codi existeix a la base de dades. Si és vàlid, vincula automàticament l'alumne al docent i sincronitza el centre educatiu evitant discrepàncies d'escriptura. Si no existeix, mostra un avís clar sense bloquejar el registre.",
+        "<strong>Bloc «El meu Docent» al Perfil Lector:</strong> Apartat dedicat dins del Passaport Lector per gestionar la vinculació al docent: mostra nom, centre i codi si ja està vinculat, o ofereix un formulari compacte per introduir i validar el codi des del perfil si l'alumne no s'hi va vincular en registrar-se.",
+        "<strong>Sincronització de centre automàtica:</strong> En vincular-se a un docent (tant al registre com des del perfil), el camp «centre» de l'alumne s'actualitza automàticament amb el centre del docent, garantint coherència a la vista del docent.",
+        "<strong>Avís per a nous visitants al Login:</strong> Bloc informatiu en estil Acadèmia Arcana (pergamí càlid, vora de llautó, icona de ploma) que guia els nous usuaris cap al formulari de registre abans d'intentar iniciar sessió sense compte."
+      ]
+    },
+    {
       version: "v0.49.1",
       date: "Novembre 2026",
       badge: "Marginalia del Cronista & Esbossos a Mà Alçada",
-      isCurrent: true,
+      isCurrent: false,
       summary: "Esbossos cal·ligràfics a mà alçada (marginalia medieval) als espais en blanc del Llibre de Cròniques, enriquint l'ambientació de manuscrit històric.",
       highlights: [
         "<strong>Marginalia del Cronista a mà alçada:</strong> Dibuixos cal·ligràfics en tinta d'època integrada (currentColor) que acompanyen els folis de la crònica: línia ondulada als orígens fundacionals (Foli 1, pàgs. 1 i 2), ploma i tinter (pàg. 3), rosa dels vents (pàg. 7), llibre obert amb espurnes (pàg. 14) i corona comtal d'arxiu (pàg. 19).",
@@ -966,7 +979,14 @@ function renderRegister() {
           </select>
         </div>
         <div id="reg-school-box"><label class="block text-xs font-bold text-slate-700">${isEn() ? 'School / Institution' : 'Centre Educatiu'}</label><input type="text" id="reg-school" class="w-full p-2 border border-slate-300 rounded-xl text-sm"></div>
-        <div id="reg-teacher-box"><label class="block text-xs font-bold text-slate-700">${isEn() ? 'Teacher Code (Optional)' : 'Codi del teu Docent (Opcional)'}</label><input type="text" id="reg-teacher-uid" class="w-full p-2 border border-slate-300 rounded-xl text-sm font-mono"></div>
+        <div id="reg-teacher-box">
+          <label class="block text-xs font-bold text-slate-700">${isEn() ? 'Teacher Code (Optional)' : 'Codi del teu Docent (Opcional)'}</label>
+          <input type="text" id="reg-teacher-uid"
+                 placeholder="${isEn() ? 'Paste the code your teacher gave you' : 'Enganxa el codi que t\'ha donat el teu docent'}"
+                 oninput="this.value=this.value.trim().toUpperCase()"
+                 class="w-full p-2 border border-slate-300 rounded-xl text-sm font-mono uppercase tracking-wider">
+          <p id="reg-teacher-uid-hint" class="text-[11px] text-slate-400 mt-1">${isEn() ? 'Optional. If you have it, we\'ll automatically link you to your teacher\'s class.' : 'Opcional. Si en tens un, et vincularem automàticament a la classe del teu docent.'}</p>
+        </div>
         <div><label class="block text-xs font-bold text-slate-700">${isEn() ? 'Email address *' : 'Correu electrònic *'}</label><input type="email" id="auth-email" required class="w-full p-2 border border-slate-300 rounded-xl text-sm"></div>
         <div><label class="block text-xs font-bold text-slate-700">${isEn() ? 'Password *' : 'Contrasenya *'}</label><input type="password" id="auth-pass" required class="w-full p-2 border border-slate-300 rounded-xl text-sm"></div>
         <button type="submit" class="w-full bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-sm shadow">${isEn() ? 'Register' : 'Registrar-me'}</button>
@@ -984,6 +1004,34 @@ function toggleRegSchool(role) {
   else { sBox.classList.remove('hidden'); tBox.classList.remove('hidden'); }
 }
 
+// --- v0.50.0: Validació i resolució del Codi de Docent ---
+async function resolveTeacherCode(code) {
+  if (!code || !db) return null;
+  const cleanCode = code.trim().toUpperCase();
+  if (!cleanCode) return null;
+  try {
+    // El codi de docent és el UID de Firebase del docent (tal com s'usa a teacherUid)
+    const tDoc = await db.collection('users').doc(cleanCode).get();
+    if (tDoc.exists) {
+      const tData = tDoc.data() || {};
+      const role = tData.role || '';
+      if (role === 'docent' || role === 'mestre') {
+        return { uid: cleanCode, name: tData.displayName || '', school: tData.school || '' };
+      }
+    }
+    // Suport secundari: cerca per camp teacherCode personalitzat (si s'hagués implementat)
+    const snap = await db.collection('users').where('teacherCode', '==', cleanCode).limit(1).get();
+    if (!snap.empty) {
+      const tData = snap.docs[0].data() || {};
+      return { uid: snap.docs[0].id, name: tData.displayName || '', school: tData.school || '' };
+    }
+    return null;
+  } catch (e) {
+    console.warn('resolveTeacherCode error:', e);
+    return null;
+  }
+}
+
 async function handleAuth(e, isRegister) {
   e.preventDefault();
   const email = document.getElementById('auth-email').value.trim();
@@ -992,12 +1040,52 @@ async function handleAuth(e, isRegister) {
     if (isRegister) {
       const name = document.getElementById('reg-name').value.trim();
       const role = document.getElementById('reg-role').value;
-      const school = document.getElementById('reg-school') ? document.getElementById('reg-school').value.trim() : '';
-      const tUid = document.getElementById('reg-teacher-uid') ? document.getElementById('reg-teacher-uid').value.trim() : '';
+      const schoolInput = document.getElementById('reg-school') ? document.getElementById('reg-school').value.trim() : '';
+      const rawCode = document.getElementById('reg-teacher-uid') ? document.getElementById('reg-teacher-uid').value.trim().toUpperCase() : '';
+
+      let resolvedTeacherUid = '';
+      let resolvedSchool = schoolInput;
+
+      // --- Validació del codi de docent al registre ---
+      if (rawCode && (role === 'alumne' || role === 'adult')) {
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = isEn() ? 'Validating code…' : 'Validant el codi…'; }
+
+        const teacher = await resolveTeacherCode(rawCode);
+
+        if (teacher) {
+          resolvedTeacherUid = teacher.uid;
+          if (teacher.school) resolvedSchool = teacher.school; // Sincronitza el centre
+          // Actualitza l'indicador visual a OK
+          const hint = document.getElementById('reg-teacher-uid-hint');
+          if (hint) {
+            hint.textContent = (isEn() ? '✅ Linked to: ' : '✅ Vinculat a: ') + (teacher.name || teacher.uid) + (teacher.school ? ' · ' + teacher.school : '');
+            hint.className = 'text-[11px] text-emerald-700 mt-1 font-bold';
+          }
+        } else {
+          // Codi no trobat — avís clar però no bloquejant
+          const hint = document.getElementById('reg-teacher-uid-hint');
+          if (hint) {
+            hint.textContent = isEn()
+              ? '⚠️ No teacher found with that code. You can leave it blank and link later from your profile.'
+              : '⚠️ No s\'ha trobat cap docent amb aquest codi. Pots deixar-lo en blanc i vincular-lo més endavant des del teu perfil.';
+            hint.className = 'text-[11px] text-amber-700 mt-1 font-bold';
+          }
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = isEn() ? 'Register' : 'Registrar-me'; }
+          return; // Atura el registre fins que l'usuari decideixi
+        }
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = isEn() ? 'Register' : 'Registrar-me'; }
+      }
 
       const cred = await auth.createUserWithEmailAndPassword(email, pass);
-      await db.collection("users").doc(cred.user.uid).set({
-        email: email, displayName: name, role: role, school: school, teacherUid: tUid, points: 0, completedReadings: []
+      await db.collection('users').doc(cred.user.uid).set({
+        email: email,
+        displayName: name,
+        role: role,
+        school: resolvedSchool,
+        teacherUid: resolvedTeacherUid,
+        points: 0,
+        completedReadings: []
       });
     } else {
       await auth.signInWithEmailAndPassword(email, pass);

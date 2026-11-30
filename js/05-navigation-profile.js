@@ -330,7 +330,7 @@ function renderNav() {
         </button>
       ` : ''}
 
-      <div onclick="renderReaderPassport()" title="${isEn() ? 'Open my Reader Passport & Rewards' : 'Obrir el meu Passaport Lector i Premis'}" class="relative cursor-pointer flex items-center bg-indigo-800/80 hover:bg-indigo-900 backdrop-blur-sm px-3 py-1.5 rounded-xl border border-indigo-400/40 hover:border-amber-300/60 space-x-3 shadow-inner transition group">
+      <div onclick="renderReaderPassport()" title="${isEn() ? 'Open my Reader Passport & Rewards' : 'Obrir el meu Passaport Lector i Premis'}" class="relative overflow-visible cursor-pointer flex items-center bg-indigo-800/80 hover:bg-indigo-900 backdrop-blur-sm px-3 py-1.5 rounded-xl border border-indigo-400/40 hover:border-amber-300/60 space-x-3 shadow-inner transition group">
         <span id="profile-wax-seal" class="hidden"><i class="fa-solid fa-book-open"></i></span>
         <div class="w-8 h-8 rounded-full bg-gradient-to-tr ${rank.color} text-white flex items-center justify-center text-sm shadow group-hover:scale-105 transition">
           <i class="fa-solid ${rank.icon}"></i>
@@ -1111,6 +1111,45 @@ async function renderReaderPassport(targetUser) {
       <!-- DESPLEGABLE DE LECTURES FETES I PUNTUACIONS (NOMÉS LECTORS) -->
       ${readerHistoryAccordionHTML}
 
+      <!-- BLOC «EL MEU DOCENT» — Vinculació Docent/Alumne (v0.50.0, només per a alumnes/adults, no creadors) -->
+      ${!isTeacherUser && !isCreator ? `
+      <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+        <h2 class="text-base font-black text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-chalkboard-user text-indigo-600"></i>
+          ${isEn() ? 'My Teacher' : 'El meu Docent'}
+        </h2>
+        <div id="my-teacher-bloc-content">
+          ${userTeacherUid
+            ? `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl" style="background:#F5EFE2; border:1px solid #B89047;">
+                <div class="flex items-center gap-2 text-sm" style="color:#3b2a18;">
+                  <i class="fa-solid fa-link" style="color:#B89047;"></i>
+                  <span id="my-teacher-info-text">
+                    <span class="font-semibold">${isEn() ? 'Linked teacher:' : 'Docent vinculat:'}</span>
+                    <span id="my-teacher-display">${isEn() ? 'Loading…' : 'Carregant…'}</span>
+                  </span>
+                </div>
+                <button onclick="renderChangeTeacherForm()" class="text-xs font-bold text-indigo-700 hover:underline whitespace-nowrap flex items-center gap-1 self-start sm:self-auto">
+                  <i class="fa-solid fa-rotate"></i> ${isEn() ? 'Change teacher' : 'Canviar docent'}
+                </button>
+              </div>`
+            : `<div class="space-y-2">
+                <p class="text-xs text-slate-500">${isEn() ? 'You are not linked to any teacher yet. Enter the code your teacher gave you:' : 'Encara no estàs vinculat/da a cap docent. Introdueix el codi que t\'ha donat el teu docent:'}</p>
+                <div class="flex gap-2">
+                  <input type="text" id="link-teacher-code-input"
+                         placeholder="${isEn() ? 'Teacher code' : 'Codi del docent'}"
+                         oninput="this.value=this.value.trim().toUpperCase()"
+                         class="flex-1 p-2 border border-slate-300 rounded-xl text-sm font-mono uppercase tracking-wider">
+                  <button onclick="linkTeacherFromProfile()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-sm transition shadow-sm whitespace-nowrap">
+                    ${isEn() ? 'Link' : 'Vincular'}
+                  </button>
+                </div>
+                <p id="link-teacher-hint" class="text-[11px] text-slate-400"></p>
+              </div>`
+          }
+        </div>
+      </div>
+      ` : ''}
+
       <!-- BLOC 1: TOTS ELS RANGS I PREMIS PER PUNTS -->
       <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 pb-3">
@@ -1176,6 +1215,99 @@ async function renderReaderPassport(targetUser) {
   `;
   if (window.lucide && typeof lucide.createIcons === 'function') {
     lucide.createIcons();
+  }
+  // Carrega el nom del docent vinculat si n'hi ha (asíncron, no bloqueja la renderització)
+  if (userTeacherUid && !isCreator && !isTeacherUser) {
+    _loadAndDisplayLinkedTeacher(userTeacherUid);
+  }
+}
+
+// --- v0.50.0: Funcions de vinculació Docent/Alumne des del Perfil ---
+
+async function _loadAndDisplayLinkedTeacher(teacherUid) {
+  const displayEl = document.getElementById('my-teacher-display');
+  if (!displayEl || !db) return;
+  try {
+    const tDoc = await db.collection('users').doc(teacherUid).get();
+    if (tDoc.exists) {
+      const tData = tDoc.data() || {};
+      const name = tData.displayName || teacherUid;
+      const school = tData.school || '';
+      displayEl.textContent = ' ' + name + (school ? ' · ' + (isEn() ? 'School: ' : 'Centre: ') + school : '');
+    } else {
+      displayEl.textContent = ' ' + teacherUid;
+    }
+  } catch (e) {
+    displayEl.textContent = ' ' + teacherUid;
+  }
+}
+
+function renderChangeTeacherForm() {
+  const bloc = document.getElementById('my-teacher-bloc-content');
+  if (!bloc) return;
+  bloc.innerHTML = `
+    <div class="space-y-2">
+      <p class="text-xs text-slate-500">${isEn() ? 'Enter the new teacher code:' : 'Introdueix el nou codi del docent:'}</p>
+      <div class="flex gap-2">
+        <input type="text" id="link-teacher-code-input"
+               placeholder="${isEn() ? 'Teacher code' : 'Codi del docent'}"
+               oninput="this.value=this.value.trim().toUpperCase()"
+               class="flex-1 p-2 border border-slate-300 rounded-xl text-sm font-mono uppercase tracking-wider">
+        <button onclick="linkTeacherFromProfile()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-sm transition shadow-sm whitespace-nowrap">
+          ${isEn() ? 'Link' : 'Vincular'}
+        </button>
+      </div>
+      <p id="link-teacher-hint" class="text-[11px] text-slate-400"></p>
+    </div>`;
+}
+
+async function linkTeacherFromProfile() {
+  const input = document.getElementById('link-teacher-code-input');
+  const hint = document.getElementById('link-teacher-hint');
+  if (!input || !db || !currentUser) return;
+  const code = input.value.trim().toUpperCase();
+  if (!code) { if (hint) { hint.textContent = isEn() ? 'Please enter a code.' : 'Cal introduir un codi.'; hint.className = 'text-[11px] text-amber-700 mt-1'; } return; }
+
+  if (hint) { hint.textContent = isEn() ? 'Validating code…' : 'Validant el codi…'; hint.className = 'text-[11px] text-slate-500 mt-1'; }
+
+  try {
+    // Crida la funció de resolució del mòdul d'autenticació si existeix, o la implementem aquí
+    let teacher = null;
+    if (typeof resolveTeacherCode === 'function') {
+      teacher = await resolveTeacherCode(code);
+    } else {
+      const tDoc = await db.collection('users').doc(code).get();
+      if (tDoc.exists) {
+        const tData = tDoc.data() || {};
+        const r = tData.role || '';
+        if (r === 'docent' || r === 'mestre') teacher = { uid: code, name: tData.displayName || '', school: tData.school || '' };
+      }
+    }
+
+    if (teacher) {
+      // Actualitza Firestore: teacherUid + sincronitza escola si el docent en té
+      const updateData = { teacherUid: teacher.uid };
+      if (teacher.school) updateData.school = teacher.school;
+      await db.collection('users').doc(currentUser.uid).set(updateData, { merge: true });
+
+      // Actualitza l'estat local
+      userTeacherUid = teacher.uid;
+      if (teacher.school) userSchool = teacher.school;
+
+      if (hint) { hint.textContent = (isEn() ? '✅ Linked to: ' : '✅ Vinculat a: ') + (teacher.name || teacher.uid) + (teacher.school ? ' · ' + teacher.school : ''); hint.className = 'text-[11px] text-emerald-700 mt-1 font-bold'; }
+
+      // Refresca el bloc amb la nova informació
+      setTimeout(function() { renderReaderPassport(); }, 1200);
+    } else {
+      if (hint) {
+        hint.textContent = isEn()
+          ? '⚠️ No teacher found with that code. Check it with your teacher and try again.'
+          : '⚠️ No s\'ha trobat cap docent amb aquest codi. Comprova\'l amb el teu docent i torna-ho a provar.';
+        hint.className = 'text-[11px] text-amber-700 mt-1 font-bold';
+      }
+    }
+  } catch (err) {
+    if (hint) { hint.textContent = (isEn() ? 'Error: ' : 'Error: ') + err.message; hint.className = 'text-[11px] text-red-700 mt-1'; }
   }
 }
 
