@@ -505,3 +505,207 @@ body.academy-theme .book-parchment-spread h4 {
   0% { transform: scale(1); opacity: 1; }
   100% { transform: scale(1.25); opacity: 0; }
 }
+
+/* ==========================================================================
+   VISOR DE LECTURA IL·LUSTRAT & 4 MODES D'ACCESSIBILITAT (v0.51.0)
+   ========================================================================== */
+.illustrated-book-title {
+  font-family: 'Cormorant Garamond', Garamond, Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #2B1B10 !important;
+  margin-bottom: 0.75rem;
+  line-height: 1.25;
+  break-after: avoid;
+}
+
+.illustrated-book-columns {
+  display: block;
+  font-size: 1.08rem;
+  line-height: 1.65;
+}
+
+/* --- MODE LLIBRE (només escriptori/tauleta >= 769px) --- */
+@media (min-width: 769px) {
+  main#app:has(.illustrated-book-frame.mode-llibre),
+  main#app:has(.illustrated-book-frame.mode-llibre) > div {
+    max-width: 1720px !important;
+    width: 100%;
+  }
+
+  #reading-text-box.illustrated-book-frame.mode-llibre {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    width: 94%;
+    max-width: min(1420px, calc(88vh * 1.5));
+    max-height: 88vh;
+    margin: 0 auto;
+    background-image: url('../img/imgllibre_obert_fons.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    background-position: center;
+    overflow: hidden;
+    border: none !important;
+    background-color: transparent !important;
+  }
+
+  #reading-text-box.illustrated-book-frame.mode-llibre .illustrated-book-spread {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    max-height: 100%;
+    width: 100%;
+    padding: 6.5% 11.5% 7.5% 11.5%;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  #reading-text-box.illustrated-book-frame.mode-llibre .illustrated-book-columns {
+    height: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    column-count: 2;
+    column-gap: 9%;
+    column-fill: auto !important;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(184, 144, 71, 0.55) transparent;
+    color: #2B1B10;
+  }
+
+  #reading-text-box.illustrated-book-frame.mode-llibre .illustrated-book-columns::-webkit-scrollbar {
+    width: 6px;
+  }
+  #reading-text-box.illustrated-book-frame.mode-llibre .illustrated-book-columns::-webkit-scrollbar-thumb {
+    background: rgba(184, 144, 71, 0.55);
+    border-radius: 9999px;
+  }
+}
+
+/* --- MÒBIL (< 768px): Mode Llibre adaptat a lectura neta d'1 columna --- */
+@media (max-width: 768px) {
+  #reading-text-box.mode-llibre {
+    background-image: none !important;
+    background-color: #F5EFE2 !important;
+    border: 1.5px solid #B89047 !important;
+    border-radius: 1rem;
+    aspect-ratio: auto;
+    max-height: none;
+    max-width: 100%;
+    width: 100%;
+    overflow: visible;
+    box-shadow: 0 4px 18px rgba(42, 31, 22, 0.1);
+  }
+
+  #reading-text-box.mode-llibre .illustrated-book-spread {
+    position: static;
+    padding: 1.25rem;
+    height: auto;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  #reading-text-box.mode-llibre .illustrated-book-columns {
+    column-count: 1;
+    height: auto;
+    max-height: none;
+    overflow-y: visible;
+    color: #2B1B10;
+    font-size: 1.05rem;
+  }
+}
+
+/* --- MODES PLANS D'ACCESSIBILITAT (Blanc, Sèpia, Fosc): 1 columna sense imatge --- */
+#reading-text-box.mode-blanc,
+#reading-text-box.mode-sepia,
+#reading-text-box.mode-fosc {
+  background-image: none !important;
+  aspect-ratio: auto !important;
+  max-height: none !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  border-radius: 1rem !important;
+  overflow: visible !important;
+}
+
+#reading-text-box.mode-blanc .illustrated-book-spread,
+#reading-text-box.mode-sepia .illustrated-book-spread,
+#reading-text-box.mode-fosc .illustrated-book-spread {
+  position: static !important;
+  padding: 1.5rem 2rem !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: visible !important;
+}
+
+#reading-text-box.mode-blanc .illustrated-book-columns,
+#reading-text-box.mode-sepia .illustrated-book-columns,
+#reading-text-box.mode-fosc .illustrated-book-columns {
+  column-count: 1 !important;
+  column-gap: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: visible !important;
+  color: inherit !important;
+  line-height: 1.7;
+}
+
+@media (max-width: 768px) {
+  #reading-text-box.mode-blanc .illustrated-book-spread,
+  #reading-text-box.mode-sepia .illustrated-book-spread,
+  #reading-text-box.mode-fosc .illustrated-book-spread {
+    padding: 1.25rem !important;
+  }
+}
+
+/* Mode Blanc */
+#reading-text-box.mode-blanc {
+  background-color: #FFFFFF !important;
+  color: #1A1A1A !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+#reading-text-box.mode-blanc .illustrated-book-title,
+#reading-text-box.mode-blanc .reader-text-content,
+#reading-text-box.mode-blanc p,
+#reading-text-box.mode-blanc strong {
+  color: #1A1A1A !important;
+}
+
+/* Mode Sèpia / Beix */
+#reading-text-box.mode-sepia {
+  background-color: #F5EFE2 !important;
+  color: #2B1B10 !important;
+  border: 1px solid #B89047 !important;
+  box-shadow: 0 4px 16px rgba(42, 31, 22, 0.08);
+}
+#reading-text-box.mode-sepia .illustrated-book-title,
+#reading-text-box.mode-sepia .reader-text-content,
+#reading-text-box.mode-sepia p,
+#reading-text-box.mode-sepia strong {
+  color: #2B1B10 !important;
+}
+
+/* Mode Fosc / Negre */
+#reading-text-box.mode-fosc {
+  background-color: #18181B !important;
+  color: #F3F4F6 !important;
+  border: 1px solid #3f3f46 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+#reading-text-box.mode-fosc .illustrated-book-title,
+#reading-text-box.mode-fosc .reader-text-content,
+#reading-text-box.mode-fosc .reader-part-panel,
+#reading-text-box.mode-fosc p,
+#reading-text-box.mode-fosc span:not(.user-highlight),
+#reading-text-box.mode-fosc strong,
+#reading-text-box.mode-fosc em {
+  color: #F3F4F6 !important;
+}
+#reading-text-box.mode-fosc a[data-gloss-word],
+#reading-text-box.mode-fosc .wiki-gloss-link,
+#reading-text-box.mode-fosc a {
+  color: #FDE047 !important;
+  background-color: rgba(253, 224, 71, 0.14) !important;
+}
