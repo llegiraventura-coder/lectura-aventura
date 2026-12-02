@@ -1,0 +1,711 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+
+/* ==========================================================================
+   PALETA CÀLIDA «ACADÈMIA ARCANA & BIBLIOTECA CLÀSSICA» (v0.49.0)
+   ========================================================================== */
+:root {
+  --parchment-bg: #f3ece0;
+  --parchment-card: #fbf7f0;
+  --parchment-elevated: #fffdf9;
+  --ink-primary: #2a1f16;
+  --academy-crimson: #5c191f;
+  --academy-crimson-dark: #3b0f13;
+  --brass-gold: #b89047;
+  --brass-border: rgba(184, 144, 71, 0.38);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* ==========================================================================
+   TEMA ACADÈMIA ARCANA PER AL BODY
+   ========================================================================== */
+body.academy-theme {
+  background-color: var(--parchment-bg);
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(184, 144, 71, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 88% 82%, rgba(92, 25, 31, 0.06) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(251, 247, 240, 0.5) 0%, transparent 100%);
+  background-attachment: fixed;
+  font-family: 'Lora', Georgia, 'Times New Roman', serif;
+  color: var(--ink-primary);
+  min-height: 100vh;
+}
+
+body.academy-theme h1,
+body.academy-theme h2,
+body.academy-theme h3 {
+  font-family: 'Cormorant Garamond', Garamond, Georgia, serif;
+  letter-spacing: 0.015em;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+/* ==========================================================================
+   BÀNERS DESTACATS I LECTURA DEL DIA (ALT CONTRAST I HARMONIA ARCANA)
+   ========================================================================== */
+body.academy-theme .bg-gradient-to-r h1,
+body.academy-theme .bg-gradient-to-r h2,
+body.academy-theme .bg-gradient-to-r h3,
+body.academy-theme .bg-gradient-to-r h4,
+body.academy-theme [class*="from-indigo"] h1,
+body.academy-theme [class*="from-indigo"] h2,
+body.academy-theme [class*="from-indigo"] h3,
+body.academy-theme [class*="from-indigo"] h4,
+body.academy-theme [class*="from-purple"] h1,
+body.academy-theme [class*="from-purple"] h2,
+body.academy-theme [class*="from-purple"] h3,
+body.academy-theme [class*="from-purple"] h4,
+body.academy-theme [class*="from-slate"] h1,
+body.academy-theme [class*="from-slate"] h2,
+body.academy-theme [class*="from-slate"] h3,
+body.academy-theme [class*="from-slate"] h4,
+body.academy-theme .bg-slate-900 h1,
+body.academy-theme .bg-slate-900 h2,
+body.academy-theme .bg-slate-900 h3,
+body.academy-theme .bg-slate-900 h4,
+body.academy-theme .bg-indigo-950 h1,
+body.academy-theme .bg-indigo-950 h2,
+body.academy-theme .bg-indigo-950 h3,
+body.academy-theme .bg-indigo-950 h4,
+body.academy-theme .text-white h1,
+body.academy-theme .text-white h2,
+body.academy-theme .text-white h3,
+body.academy-theme h1.text-white,
+body.academy-theme h2.text-white,
+body.academy-theme h3.text-white,
+body.academy-theme .academy-header h1,
+body.academy-theme .academy-header h2,
+body.academy-theme .academy-header h3,
+body.academy-theme .academy-footer h1,
+body.academy-theme .academy-footer h2,
+body.academy-theme .academy-footer h3 {
+  color: #fffbeb !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+body.academy-theme .bg-gradient-to-r p,
+body.academy-theme [class*="from-indigo"] p,
+body.academy-theme [class*="from-purple"] p,
+body.academy-theme [class*="from-slate"] p {
+  color: #fef3c7 !important;
+}
+
+/* Harmonització del bàner de La Lectura del Dia amb l'Acadèmia Arcana (carmesí fosc, nit fosca i filet daurat) */
+body.academy-theme .bg-gradient-to-r.from-indigo-950 {
+  background: linear-gradient(135deg, #2c0d12 0%, #1a162b 50%, #3e1217 100%) !important;
+  border: 1px solid rgba(184, 144, 71, 0.55) !important;
+  box-shadow: 0 10px 25px rgba(42, 31, 22, 0.28), inset 0 0 0 1px rgba(184, 144, 71, 0.22) !important;
+}
+
+.font-academy-brand {
+  font-family: 'Cinzel', 'Times New Roman', serif !important;
+  letter-spacing: 0.05em;
+}
+
+/* ==========================================================================
+   CAPÇALERA I PEU ENQUADERNATS EN BORDEUS AMB FILET DAURAT
+   ========================================================================== */
+.academy-header {
+  background: linear-gradient(135deg, var(--academy-crimson) 0%, var(--academy-crimson-dark) 100%) !important;
+  border-bottom: 2px solid var(--brass-gold) !important;
+  box-shadow: 0 4px 18px rgba(42, 31, 22, 0.22);
+}
+
+.academy-footer {
+  background: linear-gradient(135deg, var(--academy-crimson) 0%, var(--academy-crimson-dark) 100%) !important;
+  border-top: 2px solid var(--brass-gold) !important;
+  color: #f1e6d4 !important;
+  box-shadow: 0 -4px 18px rgba(42, 31, 22, 0.16);
+}
+
+/* ==========================================================================
+   ESTILITZACIÓ DE TARGETES COM A PAPER DE PERGAMÍ I FITXES D'ARXIU
+   ========================================================================== */
+body.academy-theme main .bg-white,
+body.academy-theme [id$="-modal-container"] .bg-white,
+body.academy-theme #highlighter-popover-container .bg-white {
+  background-color: var(--parchment-card) !important;
+  border-color: var(--brass-border) !important;
+  color: var(--ink-primary);
+  box-shadow: 0 4px 20px rgba(42, 31, 22, 0.06), 0 1px 3px rgba(42, 31, 22, 0.04);
+}
+
+/* Sobreescriptura harmònica dels accents índigo cap als tons bordeus i pergamí */
+body.academy-theme .bg-indigo-600,
+body.academy-theme button.bg-indigo-600,
+body.academy-theme a.bg-indigo-600 {
+  background-color: var(--academy-crimson) !important;
+  color: #fffdf9 !important;
+}
+
+body.academy-theme .hover\:bg-indigo-700:hover,
+body.academy-theme .bg-indigo-700 {
+  background-color: var(--academy-crimson-dark) !important;
+}
+
+body.academy-theme .text-indigo-600 {
+  color: var(--academy-crimson) !important;
+}
+
+body.academy-theme .text-indigo-700,
+body.academy-theme .text-indigo-800,
+body.academy-theme .text-indigo-900 {
+  color: var(--academy-crimson-dark) !important;
+}
+
+body.academy-theme .bg-indigo-50 {
+  background-color: #f4ecdf !important;
+  color: var(--academy-crimson-dark) !important;
+  border-color: var(--brass-border) !important;
+}
+
+body.academy-theme .bg-indigo-100 {
+  background-color: #ecdfcd !important;
+  color: var(--academy-crimson-dark) !important;
+}
+
+body.academy-theme .border-indigo-200,
+body.academy-theme .border-indigo-300,
+body.academy-theme .border-indigo-400 {
+  border-color: var(--brass-border) !important;
+}
+
+body.academy-theme .focus\:ring-indigo-500:focus,
+body.academy-theme .focus\:ring-indigo-600:focus {
+  --tw-ring-color: var(--brass-gold) !important;
+}
+
+/* ==========================================================================
+   ENLLAÇOS DEL GLOSSARI: SUBRATLLAT DISCONTINU DAURAT SOBRE FONS CÀLID
+   ========================================================================== */
+body.academy-theme a[href*="glossari"],
+body.academy-theme a[href*="glossary"],
+body.academy-theme .wiki-gloss-link,
+body.academy-theme a[data-gloss-word] {
+  text-decoration: underline dashed var(--brass-gold) !important;
+  text-decoration-thickness: 1.5px !important;
+  text-underline-offset: 3px !important;
+  background-color: rgba(184, 144, 71, 0.12) !important;
+  padding: 0.08em 0.3em !important;
+  border-radius: 4px !important;
+  color: var(--academy-crimson) !important;
+  border-bottom: none !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+body.academy-theme a[href*="glossari"]:hover,
+body.academy-theme a[href*="glossary"]:hover,
+body.academy-theme .wiki-gloss-link:hover,
+body.academy-theme a[data-gloss-word]:hover {
+  background-color: rgba(184, 144, 71, 0.25) !important;
+  color: var(--academy-crimson-dark) !important;
+}
+
+/* ==========================================================================
+   BAFARADA FLOTANT DEL GLOSSARI: FITXA D'ARXIU AMB MARC DE LLAUTÓ
+   ========================================================================== */
+#glossary-card-overlay > div {
+  background-color: var(--parchment-card) !important;
+  border: 1px solid var(--brass-gold) !important;
+  box-shadow: inset 0 0 0 4px rgba(184, 144, 71, 0.14), 0 16px 36px rgba(42, 31, 22, 0.28) !important;
+  border-radius: 1rem !important;
+  color: var(--ink-primary);
+}
+
+/* ==========================================================================
+   CONSERVACIÓ ÍNTEGRA DE MODES DUA, ACCESSILITAT I RETOLADOR
+   ========================================================================== */
+.font-dyslexic {
+  font-family: 'OpenDyslexic', 'Comic Sans MS', sans-serif !important;
+  letter-spacing: 0.05em;
+  word-spacing: 0.15em;
+  line-height: 1.8 !important;
+}
+
+.bg-sepia {
+  background-color: #fbf0d9 !important;
+  color: #3b2e1e !important;
+}
+.bg-sepia a {
+  color: #9c4221 !important;
+  border-color: #d97736 !important;
+}
+
+.bg-dark-mode {
+  background-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+.bg-dark-mode a {
+  color: #38bdf8 !important;
+  border-color: #0284c7 !important;
+}
+
+/* Retolador Fluorescent (Highlighter) */
+mark.user-highlight {
+  display: inline;
+  padding: 0.12em 0.35em;
+  margin: 0 1px;
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  transition: filter 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+mark.user-highlight:hover {
+  filter: brightness(0.92);
+  box-shadow: 0 0 0 1.5px rgba(184, 144, 71, 0.65);
+}
+
+mark.user-highlight[data-color="yellow"],
+mark.user-highlight[data-color="#fef08a"] {
+  background-color: #fef08a !important;
+  color: #713f12 !important;
+}
+
+mark.user-highlight[data-color="green"],
+mark.user-highlight[data-color="#bbf7d0"] {
+  background-color: #bbf7d0 !important;
+  color: #14532d !important;
+}
+
+mark.user-highlight[data-color="pink"],
+mark.user-highlight[data-color="#fbcfe8"] {
+  background-color: #fbcfe8 !important;
+  color: #831843 !important;
+}
+
+/* Assegurar contrast i estil dels enllaços del glossari dins de marques */
+mark.user-highlight a {
+  color: inherit !important;
+  text-decoration: underline !important;
+  text-decoration-thickness: 2px !important;
+  cursor: pointer;
+}
+
+/* Mode fosc: retolador fluorescent viu amb alt contrast i llegibilitat òptima */
+.bg-dark-mode mark.user-highlight[data-color="yellow"],
+.bg-dark-mode mark.user-highlight[data-color="#fef08a"] {
+  background-color: #fef08a !important;
+  color: #1e293b !important;
+}
+.bg-dark-mode mark.user-highlight[data-color="green"],
+.bg-dark-mode mark.user-highlight[data-color="#bbf7d0"] {
+  background-color: #bbf7d0 !important;
+  color: #064e3b !important;
+}
+.bg-dark-mode mark.user-highlight[data-color="pink"],
+.bg-dark-mode mark.user-highlight[data-color="#fbcfe8"] {
+  background-color: #fbcfe8 !important;
+  color: #701a75 !important;
+}
+
+/* Mode sèpia */
+.bg-sepia mark.user-highlight[data-color="yellow"],
+.bg-sepia mark.user-highlight[data-color="#fef08a"] {
+  background-color: #fef08a !important;
+  color: #451a03 !important;
+}
+.bg-sepia mark.user-highlight[data-color="green"],
+.bg-sepia mark.user-highlight[data-color="#bbf7d0"] {
+  background-color: #bbf7d0 !important;
+  color: #064e3b !important;
+}
+.bg-sepia mark.user-highlight[data-color="pink"],
+.bg-sepia mark.user-highlight[data-color="#fbcfe8"] {
+  background-color: #fbcfe8 !important;
+  color: #701a75 !important;
+}
+
+/* ==========================================================================
+   LLIBRE ENQUADERNAT DE CRÒNIQUES (ENQUADERNACIÓ FÍSICA & DOBLE PÀGINA)
+   ========================================================================== */
+.book-leather-binding {
+  background: #4A1217 !important;
+  background-image: 
+    radial-gradient(circle at 10% 20%, rgba(184, 144, 71, 0.15) 0%, transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(0, 0, 0, 0.45) 0%, transparent 50%),
+    linear-gradient(145deg, #420f14 0%, #310b0f 50%, #4a1217 100%) !important;
+  border: 2px solid #B89047 !important;
+  box-shadow: 
+    inset 0 0 0 3px rgba(184, 144, 71, 0.45),
+    inset 0 0 25px rgba(0, 0, 0, 0.75),
+    0 25px 60px -12px rgba(20, 10, 5, 0.75),
+    0 4px 14px rgba(0, 0, 0, 0.4) !important;
+  position: relative;
+}
+
+body.academy-theme .book-leather-binding h1,
+body.academy-theme .book-leather-binding h2 {
+  color: #fffbeb !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* Cantoneres de llautó */
+.book-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  z-index: 20;
+}
+.book-corner-tl {
+  top: 10px;
+  left: 10px;
+  border-top: 3px solid #d4af37;
+  border-left: 3px solid #d4af37;
+}
+.book-corner-tr {
+  top: 10px;
+  right: 10px;
+  border-top: 3px solid #d4af37;
+  border-right: 3px solid #d4af37;
+}
+.book-corner-bl {
+  bottom: 10px;
+  left: 10px;
+  border-bottom: 3px solid #d4af37;
+  border-left: 3px solid #d4af37;
+}
+.book-corner-br {
+  bottom: 10px;
+  right: 10px;
+  border-bottom: 3px solid #d4af37;
+  border-right: 3px solid #d4af37;
+}
+
+/* Pàgines de pergamí amb plec central */
+.book-parchment-spread {
+  background-color: #FBF7EE !important;
+  background-image:
+    radial-gradient(circle at 15% 15%, rgba(184, 144, 71, 0.06) 0%, transparent 40%),
+    radial-gradient(circle at 85% 85%, rgba(92, 25, 31, 0.05) 0%, transparent 40%),
+    linear-gradient(to bottom, #FAF6EC 0%, #FBF7EE 100%) !important;
+  border: 1px solid rgba(184, 144, 71, 0.55) !important;
+  box-shadow:
+    inset 0 0 30px rgba(184, 144, 71, 0.09),
+    0 8px 24px rgba(0, 0, 0, 0.28) !important;
+}
+
+body.academy-theme .book-parchment-spread h3,
+body.academy-theme .book-parchment-spread h4 {
+  color: #3b0f13 !important;
+}
+
+.book-spine-crease {
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(74, 18, 23, 0.04) 25%,
+    rgba(50, 20, 10, 0.14) 47%,
+    rgba(30, 10, 5, 0.24) 50%,
+    rgba(50, 20, 10, 0.14) 53%,
+    rgba(74, 18, 23, 0.04) 75%,
+    rgba(0, 0, 0, 0) 100%
+  ) !important;
+}
+
+/* Requadre d'arxiu de cada actualització */
+.book-archival-entry {
+  background-color: #F3EBDC !important;
+  border: 1px solid rgba(180, 83, 9, 0.35) !important;
+  border-top: 2.5px solid #B89047 !important;
+  box-shadow: 0 2px 7px rgba(42, 31, 22, 0.07) !important;
+}
+
+.book-archival-entry-current {
+  background-color: #FFFDF9 !important;
+  border: 2px double #B89047 !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(184, 144, 71, 0.3),
+    0 6px 18px rgba(92, 25, 31, 0.15) !important;
+}
+
+/* Transició suau de girar full */
+.page-turn-anim {
+  animation: pageTurnAnim 220ms ease-out forwards;
+}
+
+@keyframes pageTurnAnim {
+  0% {
+    opacity: 0.2;
+    transform: translateY(3px) scale(0.996);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Botó de paginació tipus placa de llautó / pergamí */
+.book-nav-plate {
+  background: linear-gradient(180deg, #FDF9F0 0%, #EFE5D3 100%) !important;
+  border: 1.5px solid #B89047 !important;
+  color: #3B0F13 !important;
+  box-shadow: 0 2px 5px rgba(42, 31, 22, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+  transition: all 0.15s ease-in-out !important;
+}
+.book-nav-plate:hover:not(:disabled) {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F5ECDD 100%) !important;
+  box-shadow: 0 4px 10px rgba(42, 31, 22, 0.24) !important;
+  transform: translateY(-1px);
+}
+.book-nav-plate:active:not(:disabled) {
+  transform: translateY(0);
+}
+.book-nav-plate:disabled {
+  opacity: 0.35 !important;
+  cursor: not-allowed !important;
+  filter: grayscale(0.6) !important;
+  box-shadow: none !important;
+}
+
+/* ===== SEGELL DE LACRE CARMESÍ — Indicador de nova medalla (v0.49.2 visual) ===== */
+#profile-wax-seal {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 30% 30%, #FF3B3B, #DC2626 55%, #991B1B 100%);
+  border: 2px solid #FDE047;
+  box-shadow: 0 3px 10px rgba(220, 38, 38, 0.65), inset 0 1px 3px rgba(255, 255, 255, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  pointer-events: none;
+  animation: waxSealPulse 2s ease-in-out infinite;
+}
+#profile-wax-seal.hidden {
+  display: none !important;
+  animation: none !important;
+}
+#profile-wax-seal i {
+  font-size: 18px;
+  color: #FEF08A;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.6), 0 0 6px rgba(254,240,138,0.4);
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.55));
+}
+@keyframes waxSealPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 3px 10px rgba(220, 38, 38, 0.65), inset 0 1px 3px rgba(255, 255, 255, 0.5); }
+  50% { transform: scale(1.08); box-shadow: 0 5px 14px rgba(220, 38, 38, 0.80), inset 0 1px 4px rgba(255, 255, 255, 0.65); }
+}
+.wax-seal-break {
+  animation: waxSealBreak 250ms ease-out forwards !important;
+}
+@keyframes waxSealBreak {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+
+/* ==========================================================================
+   VISOR DE LECTURA IL·LUSTRAT & 4 MODES D'ACCESSIBILITAT (v0.51.0)
+   ========================================================================== */
+.illustrated-book-title {
+  font-family: 'Cormorant Garamond', Garamond, Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #2B1B10 !important;
+  margin-bottom: 0.75rem;
+  line-height: 1.25;
+  break-after: avoid;
+}
+
+.illustrated-book-columns {
+  display: block;
+  font-size: 1.08rem;
+  line-height: 1.65;
+}
+
+/* --- MODE LLIBRE (només escriptori/tauleta >= 769px) --- */
+@media (min-width: 769px) {
+  main#app:has(.illustrated-book-frame.mode-llibre),
+  main#app:has(.illustrated-book-frame.mode-llibre) > div {
+    max-width: 1720px !important;
+    width: 100%;
+  }
+
+  #reading-text-box.illustrated-book-frame.mode-llibre {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    width: 94%;
+    max-width: min(1420px, calc(88vh * 1.5));
+    max-height: 88vh;
+    margin: 0 auto;
+    background-image: url('../img/imgllibre_obert_fons.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    background-position: center;
+    overflow: hidden;
+    border: none !important;
+    background-color: transparent !important;
+  }
+
+  #reading-text-box.illustrated-book-frame.mode-llibre .illustrated-book-spread {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    max-height: 100%;
+    width: 100%;
+    padding: 6.5% 11.5% 7.5% 11.5%;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  #reading-text-box.illustrated-book-frame.mode-llibre .illustrated-book-columns {
+    height: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    column-count: 2;
+    column-gap: 9%;
+    column-fill: auto !important;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(184, 144, 71, 0.55) transparent;
+    color: #2B1B10;
+  }
+
+  #reading-text-box.illustrated-book-frame.mode-llibre .illustrated-book-columns::-webkit-scrollbar {
+    width: 6px;
+  }
+  #reading-text-box.illustrated-book-frame.mode-llibre .illustrated-book-columns::-webkit-scrollbar-thumb {
+    background: rgba(184, 144, 71, 0.55);
+    border-radius: 9999px;
+  }
+}
+
+/* --- MÒBIL (< 768px): Mode Llibre adaptat a lectura neta d'1 columna --- */
+@media (max-width: 768px) {
+  #reading-text-box.mode-llibre {
+    background-image: none !important;
+    background-color: #F5EFE2 !important;
+    border: 1.5px solid #B89047 !important;
+    border-radius: 1rem;
+    aspect-ratio: auto;
+    max-height: none;
+    max-width: 100%;
+    width: 100%;
+    overflow: visible;
+    box-shadow: 0 4px 18px rgba(42, 31, 22, 0.1);
+  }
+
+  #reading-text-box.mode-llibre .illustrated-book-spread {
+    position: static;
+    padding: 1.25rem;
+    height: auto;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  #reading-text-box.mode-llibre .illustrated-book-columns {
+    column-count: 1;
+    height: auto;
+    max-height: none;
+    overflow-y: visible;
+    color: #2B1B10;
+    font-size: 1.05rem;
+  }
+}
+
+/* --- MODES PLANS D'ACCESSIBILITAT (Blanc, Sèpia, Fosc): 1 columna sense imatge --- */
+#reading-text-box.mode-blanc,
+#reading-text-box.mode-sepia,
+#reading-text-box.mode-fosc {
+  background-image: none !important;
+  aspect-ratio: auto !important;
+  max-height: none !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  border-radius: 1rem !important;
+  overflow: visible !important;
+}
+
+#reading-text-box.mode-blanc .illustrated-book-spread,
+#reading-text-box.mode-sepia .illustrated-book-spread,
+#reading-text-box.mode-fosc .illustrated-book-spread {
+  position: static !important;
+  padding: 1.5rem 2rem !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: visible !important;
+}
+
+#reading-text-box.mode-blanc .illustrated-book-columns,
+#reading-text-box.mode-sepia .illustrated-book-columns,
+#reading-text-box.mode-fosc .illustrated-book-columns {
+  column-count: 1 !important;
+  column-gap: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: visible !important;
+  color: inherit !important;
+  line-height: 1.7;
+}
+
+@media (max-width: 768px) {
+  #reading-text-box.mode-blanc .illustrated-book-spread,
+  #reading-text-box.mode-sepia .illustrated-book-spread,
+  #reading-text-box.mode-fosc .illustrated-book-spread {
+    padding: 1.25rem !important;
+  }
+}
+
+/* Mode Blanc */
+#reading-text-box.mode-blanc {
+  background-color: #FFFFFF !important;
+  color: #1A1A1A !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+#reading-text-box.mode-blanc .illustrated-book-title,
+#reading-text-box.mode-blanc .reader-text-content,
+#reading-text-box.mode-blanc p,
+#reading-text-box.mode-blanc strong {
+  color: #1A1A1A !important;
+}
+
+/* Mode Sèpia / Beix */
+#reading-text-box.mode-sepia {
+  background-color: #F5EFE2 !important;
+  color: #2B1B10 !important;
+  border: 1px solid #B89047 !important;
+  box-shadow: 0 4px 16px rgba(42, 31, 22, 0.08);
+}
+#reading-text-box.mode-sepia .illustrated-book-title,
+#reading-text-box.mode-sepia .reader-text-content,
+#reading-text-box.mode-sepia p,
+#reading-text-box.mode-sepia strong {
+  color: #2B1B10 !important;
+}
+
+/* Mode Fosc / Negre */
+#reading-text-box.mode-fosc {
+  background-color: #18181B !important;
+  color: #F3F4F6 !important;
+  border: 1px solid #3f3f46 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+#reading-text-box.mode-fosc .illustrated-book-title,
+#reading-text-box.mode-fosc .reader-text-content,
+#reading-text-box.mode-fosc .reader-part-panel,
+#reading-text-box.mode-fosc p,
+#reading-text-box.mode-fosc span:not(.user-highlight),
+#reading-text-box.mode-fosc strong,
+#reading-text-box.mode-fosc em {
+  color: #F3F4F6 !important;
+}
+#reading-text-box.mode-fosc a[data-gloss-word],
+#reading-text-box.mode-fosc .wiki-gloss-link,
+#reading-text-box.mode-fosc a {
+  color: #FDE047 !important;
+  background-color: rgba(253, 224, 71, 0.14) !important;
+}
