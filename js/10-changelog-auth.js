@@ -10,10 +10,21 @@ function renderChangelogPage() {
   // FASE 2: LLISTA INVERSA (LA MÉS RECENT A DALT DE TOT)
   const phase2Versions = [
     {
+      version: "v0.51.0",
+      date: "Desembre 2026",
+      badge: "Visor de Lectura Il·lustrat & 4 Modes d'Accessibilitat",
+      isCurrent: true,
+      summary: "Nou visor de lectura amb fons de llibre obert a doble pàgina per defecte i selector exclusiu de 4 modes visuals (Llibre, Blanc, Sèpia i Fosc).",
+      highlights: [
+        "<strong>Mode Llibre per defecte:</strong> Experiència immersiva en dues pàgines sobre pergamí amb flux natural de columnes i scroll vertical suau dins el paper.",
+        "<strong>Selector de 4 modes excloents:</strong> Canvi instantani entre Mode Llibre, Blanc net (#FFFFFF), Sèpia/Beix càlid (#F5EFE2) i Fosc d'alt contrast (#18181B), amb recordatori de preferència i adaptació automàtica a mòbil."
+      ]
+    },
+    {
       version: "v0.50.0",
       date: "Novembre 2026",
       badge: "Vinculació d'Aules",
-      isCurrent: true,
+      isCurrent: false,
       summary: "Sistema de connexió directa entre docents i alumnes mitjançant el Codi de Docent, sincronització automàtica de centre i gestió des del perfil lector.",
       highlights: [
         "<strong>Validació del Codi de Docent al registre:</strong> En crear un compte com a alumne/a, el camp «Codi del teu Docent» valida en temps real si el codi existeix a la base de dades. Si és vàlid, vincula automàticament l'alumne al docent i sincronitza el centre educatiu evitant discrepàncies d'escriptura. Si no existeix, mostra un avís clar sense bloquejar el registre.",
@@ -874,7 +885,7 @@ function renderChangelogPage() {
             </div>
             <div class="text-left font-mono">
               <span class="block text-[9px] uppercase font-bold text-amber-300/80 tracking-wider">${isEn() ? 'Active Edition' : 'Edició Vigent'}</span>
-              <span class="text-xs font-black text-amber-100">v0.50.0</span>
+              <span class="text-xs font-black text-amber-100">v0.51.0</span>
             </div>
           </div>
         </div>

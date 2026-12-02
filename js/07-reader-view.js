@@ -464,10 +464,23 @@ async function renderReader(docId) {
             <span class="px-2 text-xs font-mono font-bold text-slate-600">${isEn() ? 'Size' : 'Mida'}</span>
             <button onclick="changeReaderFontSize(2)" class="px-2 py-0.5 text-xs font-extrabold hover:bg-slate-100 border-l border-slate-200">A+</button>
           </div>
-          <div class="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-slate-300">
-            <button onclick="setReaderTheme('default')" class="w-5 h-5 rounded-full bg-slate-100 border border-slate-300" title="${isEn() ? 'Standard Mode' : 'Mode Estàndard'}"></button>
-            <button onclick="setReaderTheme('sepia')" class="w-5 h-5 rounded-full bg-amber-100 border border-amber-300" title="${isEn() ? 'Sepia Mode' : 'Mode Sèpia'}"></button>
-            <button onclick="setReaderTheme('dark')" class="w-5 h-5 rounded-full bg-slate-800 border border-slate-600" title="${isEn() ? 'Dark Contrast Mode' : 'Mode Contrast Fosc'}"></button>
+          <div class="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-300 flex-wrap" role="group" aria-label="${isEn() ? 'Reading display mode' : 'Mode de lectura'}">
+            <button type="button" data-reader-theme="llibre" onclick="setReaderTheme('llibre')" class="px-2 py-1 rounded-lg text-xs font-bold bg-[#FBF7EE] text-[#2B1B10] border border-[#B89047] transition flex items-center gap-1.5" title="${isEn() ? 'Book Mode (Open book double page)' : 'Mode Llibre (Doble pàgina il·lustrada)'}">
+              <i class="fa-solid fa-book-open text-[#5c191f]"></i>
+              <span>${isEn() ? 'Book' : 'Llibre'}</span>
+            </button>
+            <button type="button" data-reader-theme="blanc" onclick="setReaderTheme('blanc')" class="px-2 py-1 rounded-lg text-xs font-bold bg-white text-[#1A1A1A] border border-slate-300 transition flex items-center gap-1.5" title="${isEn() ? 'White Mode (Clean single column)' : 'Mode Blanc (Una columna neta)'}">
+              <span class="w-3 h-3 rounded-full bg-white border border-slate-400 inline-block"></span>
+              <span>${isEn() ? 'White' : 'Blanc'}</span>
+            </button>
+            <button type="button" data-reader-theme="sepia" onclick="setReaderTheme('sepia')" class="px-2 py-1 rounded-lg text-xs font-bold bg-[#F5EFE2] text-[#2B1B10] border border-amber-300 transition flex items-center gap-1.5" title="${isEn() ? 'Sepia / Beige Mode' : 'Mode Sèpia / Beix'}">
+              <span class="w-3 h-3 rounded-full bg-[#F5EFE2] border border-[#B89047] inline-block"></span>
+              <span>${isEn() ? 'Sepia' : 'Sèpia'}</span>
+            </button>
+            <button type="button" data-reader-theme="fosc" onclick="setReaderTheme('fosc')" class="px-2 py-1 rounded-lg text-xs font-bold bg-[#18181B] text-[#F3F4F6] border border-zinc-700 transition flex items-center gap-1.5" title="${isEn() ? 'Dark Mode (High contrast)' : 'Mode Fosc / Negre'}">
+              <span class="w-3 h-3 rounded-full bg-[#18181B] border border-zinc-400 inline-block"></span>
+              <span>${isEn() ? 'Dark' : 'Fosc'}</span>
+            </button>
           </div>
           <button id="btn-clear-highlights" onclick="clearUserHighlights()" title="${isEn() ? 'Clear all highlights' : 'Netejar tots els subratllats'}" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-300 transition flex items-center gap-1.5 shadow-2xs">
             <i class="fa-solid fa-eraser text-amber-500"></i>
@@ -545,10 +558,15 @@ async function renderReader(docId) {
         bookChaptersContentHTML = `
           ${accessibilityToolbarHTML}
           ${partsNavigationHeaderHTML}
-          <div id="reading-text-box" class="p-5 rounded-2xl bg-purple-50/40 border border-purple-200/90 text-slate-700 mb-6 transition-all duration-200">
-            ${bookPanelsHTML}
-            ${partsNavigationFooterHTML}
+          <div id="reading-text-box" class="illustrated-book-frame mode-llibre mb-6 transition-all duration-200">
+            <div class="illustrated-book-spread">
+              <div class="illustrated-book-columns">
+                <h2 class="illustrated-book-title">${escapeHtmlAttr(data.title || (isEn() ? 'Untitled' : 'Sense títol'))}</h2>
+                ${bookPanelsHTML}
+              </div>
+            </div>
           </div>
+          ${partsNavigationFooterHTML}
         `;
       }
 
@@ -614,24 +632,29 @@ async function renderReader(docId) {
         </div>
         ${accessibilityToolbarHTML}
         ${partsNavigationHeaderHTML}
-        <div id="reading-text-box" class="p-5 rounded-2xl bg-slate-50 border ${isCurrentlyAdapted ? 'border-emerald-300' : 'border-slate-200'} text-slate-700 leading-relaxed mb-6 transition-all duration-200" style="font-size: ${readerFontSize}px;">
-          ${hasMultipleParts ? contentParts.map(function(part, idx) {
-            const hiddenClass = idx !== readerCurrentPartIndex ? 'hidden' : '';
-            return '<div class="reader-part-panel ' + hiddenClass + ' space-y-3">' +
-              '<div class="pb-2 border-b border-slate-200/80 flex items-center justify-between">' +
-                '<span class="text-xs font-black uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200">' + escapeHtmlAttr(part.title) + '</span>' +
-              '</div>' +
-              '<div class="whitespace-pre-line reader-text-content">' + parseContentWithGlossary(part.content, glossaryList) + '</div>' +
-            '</div>';
-          }).join('') : '<div class="whitespace-pre-line reader-text-content">' + parseContentWithGlossary(data.content, glossaryList) + '</div>'}
-          ${partsNavigationFooterHTML}
+        <div id="reading-text-box" class="illustrated-book-frame mode-llibre mb-6 transition-all duration-200" style="font-size: ${readerFontSize}px;">
+          <div class="illustrated-book-spread">
+            <div class="illustrated-book-columns">
+              <h2 class="illustrated-book-title">${escapeHtmlAttr(data.title || (isEn() ? 'Untitled' : 'Sense títol'))}</h2>
+              ${hasMultipleParts ? contentParts.map(function(part, idx) {
+                const hiddenClass = idx !== readerCurrentPartIndex ? 'hidden' : '';
+                return '<div class="reader-part-panel ' + hiddenClass + ' space-y-3">' +
+                  '<div class="pb-2 border-b border-amber-900/20 flex items-center justify-between">' +
+                    '<span class="text-xs font-black uppercase tracking-wider text-amber-950 bg-amber-100/70 px-2.5 py-1 rounded-lg border border-amber-700/30">' + escapeHtmlAttr(part.title) + '</span>' +
+                  '</div>' +
+                  '<div class="whitespace-pre-line reader-text-content">' + parseContentWithGlossary(part.content, glossaryList) + '</div>' +
+                '</div>';
+              }).join('') : '<div class="whitespace-pre-line reader-text-content">' + parseContentWithGlossary(data.content, glossaryList) + '</div>'}
+            </div>
+          </div>
         </div>
+        ${partsNavigationFooterHTML}
       `;
     }
 
     const readerContainerClasses = isClassroomProjectionMode
-      ? 'max-w-5xl mx-auto bg-white p-6 md:p-10 rounded-3xl shadow-lg border-2 border-sky-400 transition-all'
-      : 'max-w-3xl mx-auto bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 transition-all';
+      ? 'max-w-6xl mx-auto bg-white p-6 md:p-10 rounded-3xl shadow-lg border-2 border-sky-400 transition-all'
+      : 'max-w-6xl mx-auto bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 transition-all';
 
     const classroomBannerHTML = isClassroomProjectionMode ? `
       <div class="mb-5 bg-gradient-to-r from-sky-700 via-sky-600 to-indigo-700 text-white p-3.5 sm:p-4 rounded-2xl shadow-md flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -711,6 +734,7 @@ async function renderReader(docId) {
     }
 
     if (!isVisualText) {
+      setReaderTheme(readerTheme || 'llibre');
       restoreHighlightsFromSession(docId);
       setupHighlighterListeners();
     }

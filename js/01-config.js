@@ -64,8 +64,8 @@ function getFoldersCollection() { return currentLang === 'en' ? 'folders_en' : '
 const SUB_COLLECTION = "questions";
 const FEEDBACK_COLLECTION = "teacher_feedback";
 const ADMIN_SUPREMO_EMAIL = "scasas26@xtec.cat";
-const APP_VERSION = "v0.50.0";
-const CHRONICLE_FOOTER_LABEL = "Crònica · v0.50.0";
+const APP_VERSION = "v0.51.0";
+const CHRONICLE_FOOTER_LABEL = "Crònica · v0.51.0";
 const CHRONICLE_MEDAL_ID = "chronicle_reader";
 
 function isChronicleReaderUnlocked() {

@@ -227,7 +227,13 @@ Respon ÚNICAMENT amb un objecte JSON vàlid amb aquest format exacte:
 
     let isDyslexicMode = false;
     let readerFontSize = 18;
-    let readerTheme = 'default';
+    let readerTheme = (function() {
+      try {
+        const saved = localStorage.getItem('la_reader_theme');
+        if (saved === 'blanc' || saved === 'sepia' || saved === 'fosc' || saved === 'llibre') return saved;
+      } catch (e) {}
+      return 'llibre';
+    })();
     let isClassroomProjectionMode = false;
     let classroomStepMode = 'all'; // 'all' | 'single'
     let classroomCurrentQuestionIndex = 0;
@@ -761,13 +767,40 @@ Respon ÚNICAMENT amb un objecte JSON vàlid amb aquest format exacte:
     }
 
     function setReaderTheme(theme) {
+      if (!theme || theme === 'default') theme = 'llibre';
+      if (theme === 'dark') theme = 'fosc';
       readerTheme = theme;
+      try { localStorage.setItem('la_reader_theme', theme); } catch (e) {}
+
       const box = document.getElementById('reading-text-box');
-      if (!box) return;
-      box.classList.remove('bg-sepia', 'bg-dark-mode', 'bg-slate-50', 'text-slate-700');
-      if (theme === 'sepia') box.classList.add('bg-sepia');
-      else if (theme === 'dark') box.classList.add('bg-dark-mode');
-      else box.classList.add('bg-slate-50', 'text-slate-700');
+      if (box) {
+        box.classList.remove(
+          'illustrated-book-frame', 'mode-llibre',
+          'mode-blanc', 'mode-sepia', 'mode-fosc',
+          'bg-sepia', 'bg-dark-mode', 'bg-slate-50', 'text-slate-700'
+        );
+        if (theme === 'blanc') {
+          box.classList.add('mode-blanc');
+        } else if (theme === 'sepia') {
+          box.classList.add('mode-sepia', 'bg-sepia');
+        } else if (theme === 'fosc') {
+          box.classList.add('mode-fosc', 'bg-dark-mode');
+        } else {
+          box.classList.add('illustrated-book-frame', 'mode-llibre');
+        }
+      }
+
+      document.querySelectorAll('[data-reader-theme]').forEach(function(btn) {
+        const isSelected = btn.getAttribute('data-reader-theme') === theme;
+        btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        if (isSelected) {
+          btn.classList.add('ring-2', 'ring-indigo-600', 'shadow-xs', 'font-extrabold');
+          btn.classList.remove('opacity-75');
+        } else {
+          btn.classList.remove('ring-2', 'ring-indigo-600', 'shadow-xs', 'font-extrabold');
+          btn.classList.add('opacity-75');
+        }
+      });
     }
 
     // ==========================================
