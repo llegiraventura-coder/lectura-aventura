@@ -1270,7 +1270,11 @@ async function saveProfileData(e) {
   renderCatalog();
 }
 
-function applyCatalogFilters() {
+async function applyCatalogFilters() {
+  const activeEl = document.activeElement;
+  const activeId = activeEl && (activeEl.id === 'search-input' || activeEl.id === 'author-search-input') ? activeEl.id : null;
+  const selStart = activeId && typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null;
+
   const s = document.getElementById('search-input');
   const a = document.getElementById('author-search-input');
   const t = document.getElementById('type-select');
@@ -1287,16 +1291,32 @@ function applyCatalogFilters() {
   if (d) filterDuration = d.value;
   if (st) filterStatus = st.value;
 
-  renderCatalog();
+  if (typeof currentCatalogPage !== 'undefined') currentCatalogPage = 1;
+  await renderCatalog({ useCache: Array.isArray(window.cachedCatalogDocs) });
+
+  if (activeId) {
+    const restored = document.getElementById(activeId);
+    if (restored) {
+      restored.focus();
+      if (selStart !== null && typeof restored.setSelectionRange === 'function') {
+        restored.setSelectionRange(selStart, selStart);
+      }
+    }
+  }
 }
 
 function resetFiltersAndRenderCatalog() {
   filterSearch = ""; filterBookAuthor = ""; filterType = "all"; filterLevel = "all";
   filterCategory = "all"; filterStatus = "all"; filterDuration = "all"; filterMyLectures = false;
+  if (typeof currentCatalogPage !== 'undefined') currentCatalogPage = 1;
   renderNav(); renderCatalog();
 }
 
-function toggleMyLectures() { filterMyLectures = !filterMyLectures; renderNav(); renderCatalog(); }
+function toggleMyLectures() {
+  filterMyLectures = !filterMyLectures;
+  if (typeof currentCatalogPage !== 'undefined') currentCatalogPage = 1;
+  renderNav(); renderCatalog();
+}
 
 function shareReadingLink(docId, readingCode) {
   const baseUrl = window.location.href.split('?')[0];

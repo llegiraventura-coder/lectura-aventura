@@ -10,10 +10,21 @@ function renderChangelogPage() {
   // FASE 2: LLISTA INVERSA (LA MÉS RECENT A DALT DE TOT)
   const phase2Versions = [
     {
+      version: "v0.53.0",
+      date: "3 de desembre de 2026",
+      badge: "Biblioteca Paginada i Portades de Còdex",
+      isCurrent: true,
+      summary: "Nova biblioteca paginada de 12 lectures per pàgina amb navegació d'arxiu i portades automàtiques en miniatura amb el llibre obert per a les lectures de text.",
+      highlights: [
+        "<strong>Portades de Còdex en miniatura:</strong> Les lectures de text sense imatge pròpia mostren ara una vista prèvia real del llibre obert amb el títol i els primers paràgrafs en dues columnes, mantenint una alçada uniforme a tota la graella.",
+        "<strong>Biblioteca paginada (12 targetes per pàgina):</strong> Navegació àgil amb barra d'estil Acadèmia Arcana (pergamí i llautó) amb botons «Anterior» / «Següent», indicador de pàgina, scroll suau i reinici automàtic en cercar o filtrar."
+      ]
+    },
+    {
       version: "v0.52.0",
       date: "3 de desembre de 2026",
       badge: "Gestió Oberta d'Alumnes i Assignació d'Aula",
-      isCurrent: true,
+      isCurrent: false,
       summary: "Nou panell d'«Alumnes sense assignar» per als docents, ordenat per proximitat de centre, amb cerca instantània, vinculació directa a l'aula en un clic i opció de desvincular alumnes per facilitar la gestió de grups.",
       highlights: [
         "<strong>Directori obert d'alumnes lliures:</strong> Commutador clar dins el panell docent entre <em>Els meus alumnes</em> i <em>Alumnes sense assignar</em> amb comptador en temps real.",
@@ -897,7 +908,7 @@ function renderChangelogPage() {
             </div>
             <div class="text-left font-mono">
               <span class="block text-[9px] uppercase font-bold text-amber-300/80 tracking-wider">${isEn() ? 'Active Edition' : 'Edició Vigent'}</span>
-              <span class="text-xs font-black text-amber-100">v0.52.0</span>
+              <span class="text-xs font-black text-amber-100">v0.53.0</span>
             </div>
           </div>
         </div>

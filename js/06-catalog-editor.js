@@ -1,4 +1,78 @@
-async function renderCatalog() {
+const CATALOG_PAGE_SIZE = 12;
+let currentCatalogPage = 1;
+
+function buildMiniCodexPreviewHTML(title, rawContent) {
+  const plainText = String(rawContent || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const maxLen = 280;
+  const snippet = plainText.length > maxLen ? (plainText.slice(0, maxLen).trim() + '…') : plainText;
+  const safeTitle = escapeHtmlAttr(title || (isEn() ? 'Untitled' : 'Sense títol'));
+  const safeSnippet = escapeHtmlAttr(snippet || (isEn() ? 'Open the codex to read the full text...' : 'Obre el còdex per llegir el text complet...'));
+
+  return `
+    <div class="w-full h-36 mb-3 overflow-hidden rounded-xl border border-amber-300/60 codex-mini-cover" aria-hidden="true">
+      <div class="codex-mini-cover-spread">
+        <div class="codex-mini-cover-title">${safeTitle}</div>
+        <div class="codex-mini-cover-body">${safeSnippet}</div>
+      </div>
+    </div>
+  `;
+}
+
+function buildCatalogPaginationHTML(currentPage, totalPages, totalItems) {
+  if (totalItems <= CATALOG_PAGE_SIZE || totalPages <= 1) return '';
+
+  const prevDisabled = currentPage <= 1 ? 'disabled' : '';
+  const nextDisabled = currentPage >= totalPages ? 'disabled' : '';
+
+  let pageButtonsHTML = '';
+  const maxVisiblePages = 5;
+  let startPage = Math.max(1, currentPage - 2);
+  let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+  if (endPage - startPage + 1 < maxVisiblePages) {
+    startPage = Math.max(1, endPage - maxVisiblePages + 1);
+  }
+
+  for (let p = startPage; p <= endPage; p++) {
+    const activeCls = p === currentPage ? 'is-active font-black' : 'font-bold';
+    pageButtonsHTML += `<button type="button" onclick="goToCatalogPage(${p})" class="catalog-page-btn ${activeCls} w-8 h-8 rounded-lg text-xs inline-flex items-center justify-center cursor-pointer">${p}</button>`;
+  }
+
+  return `
+    <nav class="catalog-pagination-bar rounded-2xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3" aria-label="${isEn() ? 'Catalog pagination' : 'Paginació de la biblioteca'}">
+      <div class="text-xs font-bold text-[#4A1217] font-serif">
+        ${isEn() ? `Page <strong>${currentPage}</strong> of <strong>${totalPages}</strong> (${totalItems} readings)` : `Pàgina <strong>${currentPage}</strong> de <strong>${totalPages}</strong> (${totalItems} lectures)`}
+      </div>
+
+      <div class="flex items-center gap-1.5 flex-wrap justify-center">
+        <button type="button" onclick="goToCatalogPage(${currentPage - 1})" ${prevDisabled} class="catalog-page-btn px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+          <span>← ${isEn() ? 'Previous' : 'Anterior'}</span>
+        </button>
+
+        <div class="hidden sm:flex items-center gap-1">
+          ${pageButtonsHTML}
+        </div>
+
+        <button type="button" onclick="goToCatalogPage(${currentPage + 1})" ${nextDisabled} class="catalog-page-btn px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+          <span>${isEn() ? 'Next' : 'Següent'} →</span>
+        </button>
+      </div>
+    </nav>
+  `;
+}
+
+async function goToCatalogPage(page) {
+  currentCatalogPage = Math.max(1, page || 1);
+  await renderCatalog({ useCache: true });
+  const anchor = document.getElementById('catalog-grid-anchor');
+  if (anchor) {
+    anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+async function renderCatalog(options) {
   stopSpeechSynthesis();
   const app = document.getElementById('app');
   if (!app) return;
@@ -6,30 +80,38 @@ async function renderCatalog() {
     app.innerHTML = '<div class="p-6 bg-red-50 border border-red-200 text-red-800 rounded-2xl max-w-xl mx-auto text-center">' + (isEn() ? 'No connection to Firestore database.' : 'No hi ha connexió amb la base de dades Firestore.') + '</div>';
     return;
   }
-  app.innerHTML = '<div class="text-center py-12"><i class="fa-solid fa-spinner fa-spin text-4xl text-indigo-600"></i><p class="mt-2 text-slate-500 font-medium">' + (isEn() ? 'Loading catalog...' : 'Carregant el catàleg...') + '</p></div>';
+  const useCache = !!(options && options.useCache && Array.isArray(window.cachedCatalogDocs));
+  if (!useCache) {
+    app.innerHTML = '<div class="text-center py-12"><i class="fa-solid fa-spinner fa-spin text-4xl text-indigo-600"></i><p class="mt-2 text-slate-500 font-medium">' + (isEn() ? 'Loading catalog...' : 'Carregant el catàleg...') + '</p></div>';
+  }
 
   try {
-    let snapshot;
-    try {
-      snapshot = await withTimeout(
-        db.collection(getReadingsCollection()).orderBy('createdAt', 'desc').get(),
-        8000,
-        "càrrega del catàleg"
-      );
-    } catch (orderErr) {
-      snapshot = await withTimeout(
-        db.collection(getReadingsCollection()).get(),
-        8000,
-        "càrrega alternativa del catàleg"
-      );
+    let docsArray;
+    if (useCache) {
+      docsArray = window.cachedCatalogDocs.slice();
+    } else {
+      let snapshot;
+      try {
+        snapshot = await withTimeout(
+          db.collection(getReadingsCollection()).orderBy('createdAt', 'desc').get(),
+          8000,
+          "càrrega del catàleg"
+        );
+      } catch (orderErr) {
+        snapshot = await withTimeout(
+          db.collection(getReadingsCollection()).get(),
+          8000,
+          "càrrega alternativa del catàleg"
+        );
+      }
+      docsArray = snapshot.docs || [];
+      window.cachedCatalogDocs = docsArray;
+      if (typeof buildGlobalGlossaryIndex === 'function') {
+        buildGlobalGlossaryIndex(docsArray);
+      }
     }
 
     const adaptedParentsSet = new Set();
-    const docsArray = snapshot.docs || [];
-    window.cachedCatalogDocs = docsArray;
-    if (typeof buildGlobalGlossaryIndex === 'function') {
-      buildGlobalGlossaryIndex(docsArray);
-    }
 
     if (db && !window.activeDailyChallengeConfigLoadedToday) {
       try {
@@ -219,11 +301,12 @@ async function renderCatalog() {
           </div>
         </div>
 
+        <div id="catalog-grid-anchor"></div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
     `;
 
-    let cardCount = 0;
     const totalDocsInDb = docsArray.length;
+    const filteredItems = [];
 
     if (totalDocsInDb > 0) {
       for (let i = 0; i < docsArray.length; i++) {
@@ -279,127 +362,145 @@ async function renderCatalog() {
 
         if (!matchesSearch || !matchesBookAuthor || !matchesType || !matchesLevel || !matchesCategory || !matchesDuration || !matchesStatus) continue;
 
-        cardCount++;
-        const qCount = data.questionCount || 10;
-        const isVariant = !!data.parentReadingId;
-        const hasGlossary = Array.isArray(data.glossary) && data.glossary.length > 0;
-
-        const isAdmin = currentUser && currentUser.email === ADMIN_SUPREMO_EMAIL;
-        const isAuthor = currentUser && data.authorUid === currentUser.uid;
-        const canEdit = isAdmin || isAuthor;
-        const isDocentOrCollab = isUserAdminOrCreator();
-
-        const schoolSuffix = data.authorSchool ? (' (' + data.authorSchool + ')') : '';
-        const teacherText = data.authorDisplayName ? (data.authorDisplayName + schoolSuffix) : (isEn() ? 'Teacher / Collaborator' : 'Docent / Col·laborador/a');
-        const authorPoints = data.authorPoints !== undefined ? data.authorPoints : 0;
-        const authorEmail = data.authorEmail || "";
-        const teacherRank = getTeacherRankDetails(authorPoints, authorEmail);
-
-        const ptsPerQuestion = data.pointsPerQuestion !== undefined ? data.pointsPerQuestion : 1;
-        const durationLabel = isBook ? (data.bookPages ? ('📄 ' + data.bookPages + (isEn() ? ' pages' : ' pàg.')) : '') : (data.estimatedTime ? ('⏱️ ' + data.estimatedTime) : '');
-        const totalPointsInGame = qCount * ptsPerQuestion;
-        const encodedTitle = encodeURIComponent(data.title || (isEn() ? 'Reading' : 'Lectura'));
-
-        let topBannerHTML = '';
-        if (isAdaptedText) {
-          topBannerHTML = '<div class="bg-emerald-500 text-white text-[10px] font-black px-3 py-0.5 tracking-wide flex items-center gap-1 border-b border-emerald-600"><i class="fa-solid fa-seedling"></i> ' + (isEn() ? 'Adapted Version' : 'Versió Adaptada / Simplificada (DUA)') + '</div>';
-        } else if (isVariant) {
-          topBannerHTML = '<div class="bg-amber-400 text-slate-900 text-[10px] font-black px-3 py-0.5 tracking-wide flex items-center gap-1 border-b border-amber-500"><i class="fa-solid fa-code-fork"></i> ' + (isEn() ? 'Question Variant' : 'Bateria de Preguntes Adaptada') + '</div>';
-        } else if (adaptedParentsSet.has(docId)) {
-          topBannerHTML = '<div class="bg-emerald-50 text-emerald-800 text-[10px] font-extrabold px-3 py-0.5 tracking-wide flex items-center gap-1 border-b border-emerald-200"><i class="fa-solid fa-seedling text-emerald-600"></i> ' + (isEn() ? 'Original Reading' : 'Amb Versió Adaptada (DUA) annexa') + '</div>';
-        }
-
-        const isAssignedToUser = userAssignedReadings && userAssignedReadings.includes(docId);
-        const cardBorderClass = isAssignedToUser ? 'border-emerald-500 ring-2 ring-emerald-400/30 shadow-emerald-50' : (isAdaptedText ? 'border-emerald-400 shadow-emerald-50' : (isVariant ? 'border-amber-300 shadow-amber-50' : (isVisualText ? 'border-teal-300 shadow-teal-50/50' : 'border-slate-200')));
-        const typeBadgeClass = isBook ? 'bg-purple-100 text-purple-800' : (isVisualText ? 'bg-teal-100 text-teal-800 border border-teal-200' : 'bg-indigo-100 text-indigo-800');
-        const typeBadgeLabel = isBook ? (isEn() ? '📖 Book' : '📖 Llibre') : (isVisualText ? (isEn() ? '🖼️ Visual Reading' : '🖼️ Lectura Visual') : (isEn() ? '📄 Text' : '📄 Text'));
-        const btnReadClass = isCompleted ? 'bg-slate-700 hover:bg-slate-800' : 'bg-indigo-600 hover:bg-indigo-700';
-        const btnReadLabel = isCompleted ? (isEn() ? 'Repeat' : 'Repetir') : (isBook ? (isEn() ? 'Quiz' : 'Qüestionari') : (isEn() ? 'Read & Quiz' : 'Lectura i qüestionari'));
-        const btnReadSpan = isDocentOrCollab ? 'col-span-4' : 'col-span-5';
-
-        const previewImgSrc = isBook ? data.imageUrl : (isVisualText ? (data.referenceImageUrl || data.imageUrl) : '');
-
-        html += `
-          <div class="bg-white rounded-2xl border ${cardBorderClass} shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between relative">
-            ${topBannerHTML}
-
-            <div class="p-5">
-              <div class="flex items-center justify-between mb-3 gap-2">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-indigo-50/80 text-indigo-700 border border-indigo-200/80">
-                    ${readingCode}
-                  </span>
-                  <span class="text-xs font-bold px-2 py-0.5 rounded-full ${typeBadgeClass}">
-                    ${typeBadgeLabel}
-                  </span>
-                </div>
-
-                <div class="flex items-center gap-1.5 flex-wrap justify-end">
-                  ${hasGlossary ? '<span class="text-[10px] bg-teal-100 text-teal-800 font-extrabold px-2 py-0.5 rounded-md border border-teal-200">' + (isEn() ? '📖 Vocabulary' : '📖 Vocabulari') + '</span>' : ''}
-                  ${durationLabel ? '<span class="text-[10px] bg-slate-100 text-slate-700 font-extrabold px-2 py-0.5 rounded-md border border-slate-200">' + durationLabel + '</span>' : ''}
-                  ${isDailyChallengeCard ? '<span class="text-[10px] bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black px-2 py-0.5 rounded-md flex items-center gap-1 shadow-2xs"><i class="fa-solid fa-fire text-yellow-200"></i> ' + (isEn() ? 'Daily x3' : 'Repte x3') + '</span>' : ''}
-                  ${isAssignedToUser ? `<span class="text-[10px] bg-emerald-600 text-white font-black px-2.5 py-0.5 rounded-md flex items-center gap-1 shadow-xs border border-emerald-700"><i class="fa-solid fa-bookmark"></i> ${isEn() ? "Assigned by class" : "Assignada per l'aula"}</span>` : ""}
-                  <span class="text-[10px] bg-amber-100 text-amber-900 border border-amber-300 font-extrabold px-2.5 py-0.5 rounded-md shadow-xs">
-                    🏆 ${totalPointsInGame} PTS
-                  </span>
-                  ${isCompleted ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-md">' + (isEn() ? '✅ Done' : '✅ Feta') + '</span>' : ''}
-                </div>
-              </div>
-
-              ${previewImgSrc ? '<div class="w-full h-36 mb-3 overflow-hidden rounded-xl bg-slate-100 border border-slate-200/60"><img src="' + previewImgSrc + '" alt="' + escapeHtmlAttr(data.title) + '" class="w-full h-full object-cover"></div>' : ''}
-
-              <h3 class="font-bold text-slate-800 text-lg mb-1 line-clamp-2">${data.title || (isEn() ? 'Untitled' : 'Sense títol')}</h3>
-              <div class="flex flex-wrap items-center gap-1.5 mb-2">
-                <span class="text-xs font-semibold text-indigo-600">${getTranslatedLevel(currentLevel)}</span>
-                ${data.category ? (() => { const cm = getCategoryBadgeMeta(data.category); return `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${cm.badgeClass}"><i class="${cm.icon}"></i>${escapeHtmlAttr(getTranslatedCategory(data.category))}</span>`; })() : ''}
-              </div>
-
-              ${bookAuthorName ? '<p class="text-xs text-slate-600 font-semibold mb-2 flex items-center gap-1.5"><i class="fa-solid fa-feather-pointed text-amber-600"></i><span>' + (isEn() ? 'Book author:' : "Autor/a de l'obra:") + ' <strong class="text-slate-900 font-bold">' + bookAuthorName + '</strong></span></p>' : ''}
-
-              <div class="mt-2 mb-4 bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-1">
-                <span class="block text-xs text-slate-500 flex items-center gap-1">
-                  <i class="fa-solid fa-chalkboard-user text-indigo-500 text-[11px]"></i>
-                  ${isBook ? (isEn() ? 'Reading comprehension questions:' : 'Preguntes de comprensió lectora:') : (isVisualText ? (isEn() ? 'Visual reading created by:' : 'Lectura visual creada per:') : (isEn() ? (isAdaptedText ? 'Adapted by:' : 'Created by:') : 'Lectura adaptada:'))}
-                </span>
-                <div class="text-xs text-slate-800 font-bold">
-                  ${teacherText}
-                </div>
-                <div class="pt-0.5">
-                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border inline-flex items-center gap-1 ${teacherRank.badgeBg}">
-                    <i class="fa-solid ${teacherRank.icon} text-[10px]"></i>
-                    ${teacherRank.name}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div class="p-5 pt-0 mt-auto space-y-2">
-              <div class="grid grid-cols-7 gap-1.5">
-                <button onclick="renderReader('${docId}')" class="${btnReadSpan} ${btnReadClass} text-white font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center space-x-1.5">
-                  <i class="fa-solid ${isVisualText ? 'fa-eye' : 'fa-book-open'}"></i>
-                  <span>${btnReadLabel}</span>
-                </button>
-
-                ${isDocentOrCollab ? '<button onclick="openAddToFolderModal(\'' + docId + '\')" title="' + (isEn() ? 'Add to Folder / Unit' : 'Afegir a una Carpeta / SA') + '" class="bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold rounded-xl text-xs transition flex items-center justify-center border border-amber-200"><i class="fa-solid fa-folder-plus text-sm text-amber-700"></i></button>' : ''}
-
-                <button onclick="shareToGoogleClassroom('${docId}', decodeURIComponent('${encodedTitle}'))" title="${isEn() ? 'Share to Google Classroom' : 'Enviar a Google Classroom'}" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold rounded-xl text-xs transition flex items-center justify-center border border-emerald-200">
-                  <i class="fa-solid fa-chalkboard text-sm"></i>
-                </button>
-
-                <button onclick="shareReadingLink('${docId}', '${readingCode}')" title="${isEn() ? 'Copy direct link' : 'Copiar enllaç directe'}" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-xl text-xs transition flex items-center justify-center border border-indigo-200">
-                  <i class="fa-solid fa-share-nodes text-sm"></i>
-                </button>
-              </div>
-
-              ${canEdit ? '<button onclick="renderEditor(\'' + docId + '\')" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold py-1.5 rounded-xl text-xs transition flex items-center justify-center space-x-1.5"><i class="fa-solid fa-pen-to-square text-amber-600"></i><span>' + (isEn() ? 'Edit Reading' : 'Editar Lectura') + ' ' + ((isAdmin && !isAuthor) ? '(Admin)' : '') + '</span></button>' : ''}
-              ${isAdmin ? '<button onclick="setAsDailyChallenge(\'' + docId + '\', decodeURIComponent(\'' + encodedTitle + '\'))" title="' + (isEn() ? 'Set as Daily Challenge (x3)' : 'Fixar com a Lectura del Dia (x3)') + '" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 font-bold py-1.5 rounded-xl text-xs transition flex items-center justify-center space-x-1.5"><i class="fa-solid fa-fire text-rose-600"></i><span>' + (isEn() ? 'Set as Daily Challenge' : 'Fixar com a Lectura del Dia') + '</span></button>' : ''}
-            </div>
-          </div>
-        `;
+        filteredItems.push({
+          doc, data, docId, isBook, isVisualText, isCompleted, isAdaptedText,
+          readingCode, bookAuthorName, isDailyChallengeCard, currentLevel
+        });
       }
     }
 
-    if (totalDocsInDb === 0 || cardCount === 0) {
+    const totalFiltered = filteredItems.length;
+    const totalPages = Math.max(1, Math.ceil(totalFiltered / CATALOG_PAGE_SIZE));
+    if (currentCatalogPage < 1) currentCatalogPage = 1;
+    if (currentCatalogPage > totalPages) currentCatalogPage = totalPages;
+
+    const startIdx = (currentCatalogPage - 1) * CATALOG_PAGE_SIZE;
+    const pageItems = filteredItems.slice(startIdx, startIdx + CATALOG_PAGE_SIZE);
+
+    pageItems.forEach(function(item) {
+      const { data, docId, isBook, isVisualText, isCompleted, isAdaptedText, readingCode, bookAuthorName, isDailyChallengeCard, currentLevel } = item;
+      const qCount = data.questionCount || 10;
+      const isVariant = !!data.parentReadingId;
+      const hasGlossary = Array.isArray(data.glossary) && data.glossary.length > 0;
+
+      const isAdmin = currentUser && currentUser.email === ADMIN_SUPREMO_EMAIL;
+      const isAuthor = currentUser && data.authorUid === currentUser.uid;
+      const canEdit = isAdmin || isAuthor;
+      const isDocentOrCollab = isUserAdminOrCreator();
+
+      const schoolSuffix = data.authorSchool ? (' (' + data.authorSchool + ')') : '';
+      const teacherText = data.authorDisplayName ? (data.authorDisplayName + schoolSuffix) : (isEn() ? 'Teacher / Collaborator' : 'Docent / Col·laborador/a');
+      const authorPoints = data.authorPoints !== undefined ? data.authorPoints : 0;
+      const authorEmail = data.authorEmail || "";
+      const teacherRank = getTeacherRankDetails(authorPoints, authorEmail);
+
+      const ptsPerQuestion = data.pointsPerQuestion !== undefined ? data.pointsPerQuestion : 1;
+      const durationLabel = isBook ? (data.bookPages ? ('📄 ' + data.bookPages + (isEn() ? ' pages' : ' pàg.')) : '') : (data.estimatedTime ? ('⏱️ ' + data.estimatedTime) : '');
+      const totalPointsInGame = qCount * ptsPerQuestion;
+      const encodedTitle = encodeURIComponent(data.title || (isEn() ? 'Reading' : 'Lectura'));
+
+      let topBannerHTML = '';
+      if (isAdaptedText) {
+        topBannerHTML = '<div class="bg-emerald-500 text-white text-[10px] font-black px-3 py-0.5 tracking-wide flex items-center gap-1 border-b border-emerald-600"><i class="fa-solid fa-seedling"></i> ' + (isEn() ? 'Adapted Version' : 'Versió Adaptada / Simplificada (DUA)') + '</div>';
+      } else if (isVariant) {
+        topBannerHTML = '<div class="bg-amber-400 text-slate-900 text-[10px] font-black px-3 py-0.5 tracking-wide flex items-center gap-1 border-b border-amber-500"><i class="fa-solid fa-code-fork"></i> ' + (isEn() ? 'Question Variant' : 'Bateria de Preguntes Adaptada') + '</div>';
+      } else if (adaptedParentsSet.has(docId)) {
+        topBannerHTML = '<div class="bg-emerald-50 text-emerald-800 text-[10px] font-extrabold px-3 py-0.5 tracking-wide flex items-center gap-1 border-b border-emerald-200"><i class="fa-solid fa-seedling text-emerald-600"></i> ' + (isEn() ? 'Original Reading' : 'Amb Versió Adaptada (DUA) annexa') + '</div>';
+      }
+
+      const isAssignedToUser = userAssignedReadings && userAssignedReadings.includes(docId);
+      const cardBorderClass = isAssignedToUser ? 'border-emerald-500 ring-2 ring-emerald-400/30 shadow-emerald-50' : (isAdaptedText ? 'border-emerald-400 shadow-emerald-50' : (isVariant ? 'border-amber-300 shadow-amber-50' : (isVisualText ? 'border-teal-300 shadow-teal-50/50' : 'border-slate-200')));
+      const typeBadgeClass = isBook ? 'bg-purple-100 text-purple-800' : (isVisualText ? 'bg-teal-100 text-teal-800 border border-teal-200' : 'bg-indigo-100 text-indigo-800');
+      const typeBadgeLabel = isBook ? (isEn() ? '📖 Book' : '📖 Llibre') : (isVisualText ? (isEn() ? '🖼️ Visual Reading' : '🖼️ Lectura Visual') : (isEn() ? '📄 Text' : '📄 Text'));
+      const btnReadClass = isCompleted ? 'bg-slate-700 hover:bg-slate-800' : 'bg-indigo-600 hover:bg-indigo-700';
+      const btnReadLabel = isCompleted ? (isEn() ? 'Repeat' : 'Repetir') : (isBook ? (isEn() ? 'Quiz' : 'Qüestionari') : (isEn() ? 'Read & Quiz' : 'Lectura i qüestionari'));
+      const btnReadSpan = isDocentOrCollab ? 'col-span-4' : 'col-span-5';
+
+      const previewImgSrc = isBook ? data.imageUrl : (isVisualText ? (data.referenceImageUrl || data.imageUrl) : '');
+      const cardPreviewHTML = previewImgSrc
+        ? '<div class="w-full h-36 mb-3 overflow-hidden rounded-xl bg-slate-100 border border-slate-200/60"><img src="' + previewImgSrc + '" alt="' + escapeHtmlAttr(data.title) + '" class="w-full h-full object-cover"></div>'
+        : buildMiniCodexPreviewHTML(data.title || (isEn() ? 'Untitled' : 'Sense títol'), data.content || data.text || '');
+
+      html += `
+        <div class="bg-white rounded-2xl border ${cardBorderClass} shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between relative">
+          ${topBannerHTML}
+
+          <div class="p-5">
+            <div class="flex items-center justify-between mb-3 gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-indigo-50/80 text-indigo-700 border border-indigo-200/80">
+                  ${readingCode}
+                </span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full ${typeBadgeClass}">
+                  ${typeBadgeLabel}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                ${hasGlossary ? '<span class="text-[10px] bg-teal-100 text-teal-800 font-extrabold px-2 py-0.5 rounded-md border border-teal-200">' + (isEn() ? '📖 Vocabulary' : '📖 Vocabulari') + '</span>' : ''}
+                ${durationLabel ? '<span class="text-[10px] bg-slate-100 text-slate-700 font-extrabold px-2 py-0.5 rounded-md border border-slate-200">' + durationLabel + '</span>' : ''}
+                ${isDailyChallengeCard ? '<span class="text-[10px] bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black px-2 py-0.5 rounded-md flex items-center gap-1 shadow-2xs"><i class="fa-solid fa-fire text-yellow-200"></i> ' + (isEn() ? 'Daily x3' : 'Repte x3') + '</span>' : ''}
+                ${isAssignedToUser ? `<span class="text-[10px] bg-emerald-600 text-white font-black px-2.5 py-0.5 rounded-md flex items-center gap-1 shadow-xs border border-emerald-700"><i class="fa-solid fa-bookmark"></i> ${isEn() ? "Assigned by class" : "Assignada per l'aula"}</span>` : ""}
+                <span class="text-[10px] bg-amber-100 text-amber-900 border border-amber-300 font-extrabold px-2.5 py-0.5 rounded-md shadow-xs">
+                  🏆 ${totalPointsInGame} PTS
+                </span>
+                ${isCompleted ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-md">' + (isEn() ? '✅ Done' : '✅ Feta') + '</span>' : ''}
+              </div>
+            </div>
+
+            ${cardPreviewHTML}
+
+            <h3 class="font-bold text-slate-800 text-lg mb-1 line-clamp-2">${data.title || (isEn() ? 'Untitled' : 'Sense títol')}</h3>
+            <div class="flex flex-wrap items-center gap-1.5 mb-2">
+              <span class="text-xs font-semibold text-indigo-600">${getTranslatedLevel(currentLevel)}</span>
+              ${data.category ? (() => { const cm = getCategoryBadgeMeta(data.category); return `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${cm.badgeClass}"><i class="${cm.icon}"></i>${escapeHtmlAttr(getTranslatedCategory(data.category))}</span>`; })() : ''}
+            </div>
+
+            ${bookAuthorName ? '<p class="text-xs text-slate-600 font-semibold mb-2 flex items-center gap-1.5"><i class="fa-solid fa-feather-pointed text-amber-600"></i><span>' + (isEn() ? 'Book author:' : "Autor/a de l'obra:") + ' <strong class="text-slate-900 font-bold">' + bookAuthorName + '</strong></span></p>' : ''}
+
+            <div class="mt-2 mb-4 bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-1">
+              <span class="block text-xs text-slate-500 flex items-center gap-1">
+                <i class="fa-solid fa-chalkboard-user text-indigo-500 text-[11px]"></i>
+                ${isBook ? (isEn() ? 'Reading comprehension questions:' : 'Preguntes de comprensió lectora:') : (isVisualText ? (isEn() ? 'Visual reading created by:' : 'Lectura visual creada per:') : (isEn() ? (isAdaptedText ? 'Adapted by:' : 'Created by:') : 'Lectura adaptada:'))}
+              </span>
+              <div class="text-xs text-slate-800 font-bold">
+                ${teacherText}
+              </div>
+              <div class="pt-0.5">
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border inline-flex items-center gap-1 ${teacherRank.badgeBg}">
+                  <i class="fa-solid ${teacherRank.icon} text-[10px]"></i>
+                  ${teacherRank.name}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-5 pt-0 mt-auto space-y-2">
+            <div class="grid grid-cols-7 gap-1.5">
+              <button onclick="renderReader('${docId}')" class="${btnReadSpan} ${btnReadClass} text-white font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center space-x-1.5">
+                <i class="fa-solid ${isVisualText ? 'fa-eye' : 'fa-book-open'}"></i>
+                <span>${btnReadLabel}</span>
+              </button>
+
+              ${isDocentOrCollab ? '<button onclick="openAddToFolderModal(\'' + docId + '\')" title="' + (isEn() ? 'Add to Folder / Unit' : 'Afegir a una Carpeta / SA') + '" class="bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold rounded-xl text-xs transition flex items-center justify-center border border-amber-200"><i class="fa-solid fa-folder-plus text-sm text-amber-700"></i></button>' : ''}
+
+              <button onclick="shareToGoogleClassroom('${docId}', decodeURIComponent('${encodedTitle}'))" title="${isEn() ? 'Share to Google Classroom' : 'Enviar a Google Classroom'}" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold rounded-xl text-xs transition flex items-center justify-center border border-emerald-200">
+                <i class="fa-solid fa-chalkboard text-sm"></i>
+              </button>
+
+              <button onclick="shareReadingLink('${docId}', '${readingCode}')" title="${isEn() ? 'Copy direct link' : 'Copiar enllaç directe'}" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-xl text-xs transition flex items-center justify-center border border-indigo-200">
+                <i class="fa-solid fa-share-nodes text-sm"></i>
+              </button>
+            </div>
+
+            ${canEdit ? '<button onclick="renderEditor(\'' + docId + '\')" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold py-1.5 rounded-xl text-xs transition flex items-center justify-center space-x-1.5"><i class="fa-solid fa-pen-to-square text-amber-600"></i><span>' + (isEn() ? 'Edit Reading' : 'Editar Lectura') + ' ' + ((isAdmin && !isAuthor) ? '(Admin)' : '') + '</span></button>' : ''}
+            ${isAdmin ? '<button onclick="setAsDailyChallenge(\'' + docId + '\', decodeURIComponent(\'' + encodedTitle + '\'))" title="' + (isEn() ? 'Set as Daily Challenge (x3)' : 'Fixar com a Lectura del Dia (x3)') + '" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 font-bold py-1.5 rounded-xl text-xs transition flex items-center justify-center space-x-1.5"><i class="fa-solid fa-fire text-rose-600"></i><span>' + (isEn() ? 'Set as Daily Challenge' : 'Fixar com a Lectura del Dia') + '</span></button>' : ''}
+          </div>
+        </div>
+      `;
+    });
+
+    if (totalDocsInDb === 0 || totalFiltered === 0) {
       html += `
         <div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center">
           <i class="fa-solid fa-filter-circle-xmark text-4xl text-slate-300 mb-3"></i>
@@ -411,7 +512,7 @@ async function renderCatalog() {
       `;
     }
 
-    html += '</div></div>';
+    html += '</div>' + buildCatalogPaginationHTML(currentCatalogPage, totalPages, totalFiltered) + '</div>';
     app.innerHTML = html;
     renderBanner();
   } catch (err) {
