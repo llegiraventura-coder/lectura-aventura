@@ -709,3 +709,82 @@ body.academy-theme .book-parchment-spread h4 {
   color: #FDE047 !important;
   background-color: rgba(253, 224, 71, 0.14) !important;
 }
+
+/* ==========================================================================
+   BIBLIOTECA PAGINADA I PORTADES DE CÒDEX EN MINIATURA (v0.53.0)
+   ========================================================================== */
+.codex-mini-cover {
+  background-image: url('../img/imgllibre_obert_fons.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  position: relative;
+}
+
+.codex-mini-cover-spread {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 8% 12%;
+  column-count: 2;
+  column-gap: 10%;
+  overflow: hidden;
+  font-family: 'Lora', Georgia, serif;
+  font-size: 0.52rem;
+  line-height: 1.35;
+  color: #2B1B10;
+  text-align: left;
+  user-select: none;
+  pointer-events: none;
+}
+
+.codex-mini-cover-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 700;
+  font-size: 0.6rem;
+  line-height: 1.2;
+  color: #2B1B10;
+  margin-bottom: 0.22rem;
+  border-bottom: 1px solid rgba(184, 144, 71, 0.45);
+  padding-bottom: 0.12rem;
+  break-after: avoid;
+}
+
+.codex-mini-cover-body {
+  color: #2B1B10;
+  opacity: 0.92;
+  word-break: break-word;
+}
+
+.catalog-pagination-bar {
+  background: linear-gradient(180deg, #fbf7f0 0%, #f3ece0 100%);
+  border: 1px solid rgba(184, 144, 71, 0.65);
+  box-shadow: 0 4px 14px rgba(42, 31, 22, 0.08), inset 0 0 0 3px rgba(184, 144, 71, 0.12);
+}
+
+.catalog-page-btn {
+  background-color: #fbf7f0;
+  color: #4A1217;
+  border: 1px solid rgba(184, 144, 71, 0.7);
+  font-family: 'Lora', Georgia, serif;
+  transition: all 0.18s ease;
+}
+
+.catalog-page-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #5c191f 0%, #3b0f13 100%);
+  color: #fde68a;
+  border-color: #b89047;
+  box-shadow: 0 2px 8px rgba(92, 25, 31, 0.25);
+}
+
+.catalog-page-btn.is-active {
+  background: linear-gradient(135deg, #5c191f 0%, #3b0f13 100%);
+  color: #fde68a;
+  border-color: #b89047;
+  box-shadow: 0 2px 6px rgba(92, 25, 31, 0.28);
+}
+
+.catalog-page-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
