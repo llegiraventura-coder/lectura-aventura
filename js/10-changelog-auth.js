@@ -10,10 +10,22 @@ function renderChangelogPage() {
   // FASE 2: LLISTA INVERSA (LA MÉS RECENT A DALT DE TOT)
   const phase2Versions = [
     {
+      version: "v0.52.0",
+      date: "3 de desembre de 2026",
+      badge: "Gestió Oberta d'Alumnes i Assignació d'Aula",
+      isCurrent: true,
+      summary: "Nou panell d'«Alumnes sense assignar» per als docents, ordenat per proximitat de centre, amb cerca instantània, vinculació directa a l'aula en un clic i opció de desvincular alumnes per facilitar la gestió de grups.",
+      highlights: [
+        "<strong>Directori obert d'alumnes lliures:</strong> Commutador clar dins el panell docent entre <em>Els meus alumnes</em> i <em>Alumnes sense assignar</em> amb comptador en temps real.",
+        "<strong>Ordenació per rellevància i cerca instantània:</strong> Prioritza els alumnes del mateix centre educatiu del docent seguits de la resta d'alumnes sense mestre, amb filtre en temps real per nom, correu o centre.",
+        "<strong>Vinculació i desvinculació en un clic:</strong> Botó <em>+ Assignar a la meva aula</em> per incorporar qualsevol alumne lliure a l'instant i botó discret de <em>Desvincular</em> (amb confirmació) per alliberar-lo si cal."
+      ]
+    },
+    {
       version: "v0.51.0",
       date: "Desembre 2026",
       badge: "Visor de Lectura Il·lustrat & 4 Modes d'Accessibilitat",
-      isCurrent: true,
+      isCurrent: false,
       summary: "Nou visor de lectura amb fons de llibre obert a doble pàgina per defecte i selector exclusiu de 4 modes visuals (Llibre, Blanc, Sèpia i Fosc).",
       highlights: [
         "<strong>Mode Llibre per defecte:</strong> Experiència immersiva en dues pàgines sobre pergamí amb flux natural de columnes i scroll vertical suau dins el paper.",
@@ -885,7 +897,7 @@ function renderChangelogPage() {
             </div>
             <div class="text-left font-mono">
               <span class="block text-[9px] uppercase font-bold text-amber-300/80 tracking-wider">${isEn() ? 'Active Edition' : 'Edició Vigent'}</span>
-              <span class="text-xs font-black text-amber-100">v0.51.0</span>
+              <span class="text-xs font-black text-amber-100">v0.52.0</span>
             </div>
           </div>
         </div>

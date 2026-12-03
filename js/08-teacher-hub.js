@@ -1480,14 +1480,218 @@ function toggleStudentReadingsAccordion(studentUid) {
   }
 }
 
+let currentTeacherStudentsTab = 'my_students'; // 'my_students' | 'unassigned_students'
+let freeStudentsSearchQuery = '';
+let cachedTrackingState = null;
+
+function isStudentRoleValue(roleVal) {
+  const r = String(roleVal || 'alumne').trim().toLowerCase();
+  return r === 'alumne' || r === 'student';
+}
+
+function hasAssignedTeacher(u) {
+  if (!u) return false;
+  const tUid = (u.teacherUid !== undefined && u.teacherUid !== null) ? String(u.teacherUid).trim() : '';
+  const tCode = (u.teacherCode !== undefined && u.teacherCode !== null) ? String(u.teacherCode).trim() : '';
+  return tUid !== '' || tCode !== '';
+}
+
+function isSameSchoolAsTeacher(student) {
+  const teacherSchoolNorm = (userSchool || '').trim().toLowerCase();
+  if (!teacherSchoolNorm) return false;
+  const sSchool = (student && student.school ? String(student.school) : '').trim().toLowerCase();
+  return sSchool !== '' && sSchool === teacherSchoolNorm;
+}
+
+function sortFreeStudentsByRelevance(list) {
+  return list.slice().sort(function(a, b) {
+    const aMatch = isSameSchoolAsTeacher(a) ? 1 : 0;
+    const bMatch = isSameSchoolAsTeacher(b) ? 1 : 0;
+    if (aMatch !== bMatch) return bMatch - aMatch;
+    const aName = (a.displayName || a.email || '').trim();
+    const bName = (b.displayName || b.email || '').trim();
+    return aName.localeCompare(bName, 'ca');
+  });
+}
+
+function filterFreeStudentsByQuery(list, query) {
+  const q = (query || '').trim().toLowerCase();
+  if (!q) return list;
+  return list.filter(function(s) {
+    const name = (s.displayName || '').toLowerCase();
+    const email = (s.email || '').toLowerCase();
+    const school = (s.school || '').toLowerCase();
+    return name.includes(q) || email.includes(q) || school.includes(q);
+  });
+}
+
+function renderFreeStudentsListHTML(freeStudents) {
+  const sorted = sortFreeStudentsByRelevance(freeStudents);
+  const filtered = filterFreeStudentsByQuery(sorted, freeStudentsSearchQuery);
+
+  if (filtered.length === 0) {
+    const emptyMsg = freeStudents.length === 0
+      ? (isEn() ? 'There are currently no unassigned students.' : 'Actualment no hi ha cap alumne sense mestre assignat.')
+      : (isEn() ? 'No unassigned students match your search.' : 'Cap alumne sense assignar coincideix amb la cerca.');
+    return `
+      <div class="p-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-200">
+        <i class="fa-solid fa-user-slash text-2xl text-slate-300 mb-2 block"></i>
+        ${emptyMsg}
+      </div>
+    `;
+  }
+
+  let cardsHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">';
+  filtered.forEach(function(u) {
+    const displayName = (u.displayName || '').trim() || (isEn() ? 'Student' : 'Alumne/a');
+    const email = (u.email || '').trim() || (isEn() ? 'No email' : 'Sense correu');
+    const schoolRaw = (u.school || '').trim();
+    const schoolLabel = schoolRaw || (isEn() ? 'No school' : 'Sense centre');
+    const sameSchool = isSameSchoolAsTeacher(u);
+    const pts = u.points || 0;
+
+    cardsHTML += `
+      <div class="bg-white border ${sameSchool ? 'border-emerald-300 ring-1 ring-emerald-100' : 'border-slate-200'} rounded-xl p-4 shadow-2xs hover:shadow-sm transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="min-w-0 space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-sm font-extrabold text-slate-800 truncate">${escapeHtmlAttr(displayName)}</span>
+            ${sameSchool ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1"><i class="fa-solid fa-school text-[9px]"></i> ${isEn() ? 'Same school' : 'Mateix centre'}</span>` : ''}
+          </div>
+          <div class="text-xs text-slate-500 flex items-center gap-1.5 truncate">
+            <i class="fa-solid fa-envelope text-[10px] text-slate-400 shrink-0"></i>
+            <span class="truncate">${escapeHtmlAttr(email)}</span>
+          </div>
+          <div class="text-xs flex items-center gap-1.5 flex-wrap">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold ${schoolRaw ? 'bg-slate-100 text-slate-700 border border-slate-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
+              <i class="fa-solid fa-building-columns text-[10px]"></i>
+              ${escapeHtmlAttr(schoolLabel)}
+            </span>
+            <span class="text-[11px] font-bold text-amber-600">${pts} PTS</span>
+          </div>
+        </div>
+        <button type="button" onclick="assignFreeStudentToClassroom('${u.id}')" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-user-plus"></i>
+          <span>${isEn() ? '+ Assign to my classroom' : '+ Assignar a la meva aula'}</span>
+        </button>
+      </div>
+    `;
+  });
+  cardsHTML += '</div>';
+  return cardsHTML;
+}
+
+function onFreeStudentsSearchInput(val) {
+  freeStudentsSearchQuery = val || '';
+  if (!cachedTrackingState) return;
+  const container = document.getElementById('free-students-list-container');
+  const countEl = document.getElementById('free-students-filtered-count');
+  if (container) {
+    container.innerHTML = renderFreeStudentsListHTML(cachedTrackingState.freeStudents);
+  }
+  if (countEl) {
+    const filteredCount = filterFreeStudentsByQuery(cachedTrackingState.freeStudents, freeStudentsSearchQuery).length;
+    countEl.textContent = filteredCount;
+  }
+}
+
+function switchTeacherStudentsTab(tabName) {
+  currentTeacherStudentsTab = tabName === 'unassigned_students' ? 'unassigned_students' : 'my_students';
+  if (cachedTrackingState) {
+    renderStudentTrackingPanelContent();
+  } else {
+    renderStudentTrackingPanel();
+  }
+}
+
+async function assignFreeStudentToClassroom(studentUid) {
+  if (!currentUser || !studentUid || !cachedTrackingState) return;
+  const idx = cachedTrackingState.freeStudents.findIndex(function(s) { return s.id === studentUid; });
+  if (idx === -1) return;
+  const student = cachedTrackingState.freeStudents[idx];
+
+  const updateData = { teacherUid: currentUser.uid };
+  const teacherSchoolTrim = (userSchool || '').trim();
+  const studentSchoolTrim = (student.school || '').trim();
+  if (teacherSchoolTrim && !studentSchoolTrim) {
+    updateData.school = teacherSchoolTrim;
+  }
+
+  try {
+    await db.collection("users").doc(studentUid).update(updateData);
+
+    student.teacherUid = currentUser.uid;
+    if (updateData.school) student.school = updateData.school;
+
+    cachedTrackingState.freeStudents.splice(idx, 1);
+    cachedTrackingState.myStudents.push(student);
+
+    const sName = (student.displayName || student.email || (isEn() ? 'Student' : 'Alumne/a')).trim();
+    const confirmMsg = isEn()
+      ? (sName + ' has been assigned to your classroom!')
+      : (sName + ' s\'ha assignat a la teva aula!');
+    if (typeof showToast === 'function') {
+      showToast(confirmMsg);
+    } else {
+      alert(confirmMsg);
+    }
+
+    renderStudentTrackingPanelContent();
+  } catch (err) {
+    alert((isEn() ? 'Error assigning student: ' : 'Error en assignar l\'alumne: ') + err.message);
+  }
+}
+
+async function unlinkStudentFromClassroom(studentUid) {
+  if (!currentUser || !studentUid || !cachedTrackingState) return;
+  const idx = cachedTrackingState.myStudents.findIndex(function(s) { return s.id === studentUid; });
+  if (idx === -1) return;
+  const student = cachedTrackingState.myStudents[idx];
+  const sName = (student.displayName || student.email || (isEn() ? 'this student' : 'aquest alumne')).trim();
+
+  const confirmPrompt = isEn()
+    ? ('Do you want to unlink «' + sName + '» from your classroom?\nThey will be moved to «Unassigned students».')
+    : ('Vols desvincular «' + sName + '» de la teva aula?\nPassarà a la llista d\'«Alumnes sense assignar».');
+  if (!confirm(confirmPrompt)) return;
+
+  try {
+    await db.collection("users").doc(studentUid).update({
+      teacherUid: '',
+      teacherCode: '',
+      classGroup: ''
+    });
+
+    student.teacherUid = '';
+    student.teacherCode = '';
+    student.classGroup = '';
+
+    cachedTrackingState.myStudents.splice(idx, 1);
+    if (isStudentRoleValue(student.role)) {
+      cachedTrackingState.freeStudents.push(student);
+    }
+
+    const toastMsg = isEn()
+      ? (sName + ' has been unlinked from your classroom.')
+      : (sName + ' s\'ha desvinculat de la teva aula.');
+    if (typeof showToast === 'function') {
+      showToast(toastMsg);
+    } else {
+      alert(toastMsg);
+    }
+
+    renderStudentTrackingPanelContent();
+  } catch (err) {
+    alert((isEn() ? 'Error unlinking student: ' : 'Error en desvincular l\'alumne: ') + err.message);
+  }
+}
+
 async function renderStudentTrackingPanel() {
   if (!currentUser) return;
   const app = document.getElementById('app');
   app.innerHTML = '<div class="text-center py-12"><i class="fa-solid fa-spinner fa-spin text-4xl text-indigo-600"></i><p class="mt-2 text-slate-500 font-medium">' + (isEn() ? 'Loading your students and classrooms...' : 'Carregant els teus alumnes i aules...') + '</p></div>';
 
   try {
-    const [snap, lecturesSnap] = await Promise.all([
-      db.collection("users").where('teacherUid', '==', currentUser.uid).get(),
+    const [usersSnap, lecturesSnap] = await Promise.all([
+      db.collection("users").get(),
       db.collection(getReadingsCollection()).get()
     ]);
 
@@ -1506,14 +1710,23 @@ async function renderStudentTrackingPanel() {
       idxCat++;
     });
 
-    let students = [];
+    let myStudents = [];
+    let freeStudents = [];
     const discoveredGroups = new Set(userTeacherGroups);
 
-    snap.forEach(function(doc) {
-      const u = doc.data();
-      const grp = (u.classGroup || '').trim();
-      if (grp) discoveredGroups.add(grp);
-      students.push(Object.assign({ id: doc.id }, u));
+    usersSnap.forEach(function(doc) {
+      const u = doc.data() || {};
+      const tUid = (u.teacherUid || '').trim();
+      const tCode = (u.teacherCode || '').trim();
+      const isMine = (tUid === currentUser.uid) || (tCode === currentUser.uid);
+
+      if (isMine) {
+        const grp = (u.classGroup || '').trim();
+        if (grp) discoveredGroups.add(grp);
+        myStudents.push(Object.assign({ id: doc.id }, u));
+      } else if (doc.id !== currentUser.uid && isStudentRoleValue(u.role) && !hasAssignedTeacher(u)) {
+        freeStudents.push(Object.assign({ id: doc.id }, u));
+      }
     });
 
     // Sincronitzem si hi havia algun grup als alumnes que no fos a la llista del docent
@@ -1523,367 +1736,457 @@ async function renderStudentTrackingPanel() {
       db.collection("users").doc(currentUser.uid).set({ teacherGroups: userTeacherGroups }, { merge: true }).catch(function() {});
     }
 
-    students.sort(function(a, b) {
-      return (a.displayName || '').localeCompare(b.displayName || '', 'ca');
-    });
-
-    const totalStudents = students.length;
-    const unassignedStudents = students.filter(function(s) { return !(s.classGroup || '').trim(); });
-
-    if (selectedClassroomFilter !== 'all' && selectedClassroomFilter !== 'unassigned' && !allGroupsList.includes(selectedClassroomFilter)) {
-      selectedClassroomFilter = 'all';
-    }
-
-    let visibleStudents = students;
-    if (selectedClassroomFilter === 'unassigned') {
-      visibleStudents = unassignedStudents;
-    } else if (selectedClassroomFilter !== 'all') {
-      visibleStudents = students.filter(function(s) { return (s.classGroup || '').trim() === selectedClassroomFilter; });
-    }
-
-    // Emmagatzemem les dades per a l'exportació neta del full de càlcul (Excel)
-    window.currentTrackingExportData = {
-      selectedGroup: selectedClassroomFilter,
-      visibleStudents: visibleStudents,
-      allStudents: students,
-      allGroupsList: allGroupsList,
-      readingsCatalogMap: readingsCatalogMap
+    cachedTrackingState = {
+      myStudents: myStudents,
+      freeStudents: freeStudents,
+      readingsCatalogMap: readingsCatalogMap,
+      allGroupsList: allGroupsList
     };
-    window.classroomTrackingCatalogMap = readingsCatalogMap;
-    if (!window.classroomTrackingStudentsMap) window.classroomTrackingStudentsMap = {};
-    students.forEach(function(s) { window.classroomTrackingStudentsMap[s.id] = s; });
 
-    // Estadístiques ràpides del grup seleccionat
-    const visibleCount = visibleStudents.length;
-    const avgPoints = visibleCount > 0 ? Math.round(visibleStudents.reduce(function(acc, s) { return acc + (s.points || 0); }, 0) / visibleCount) : 0;
-    const totalReadingsDone = visibleStudents.reduce(function(acc, s) { return acc + ((s.completedReadings || []).length); }, 0);
-
-    // Pestanyes d'Aules / Grups
-    let groupTabsHTML = `
-      <button onclick="selectedClassroomFilter='all'; renderStudentTrackingPanel()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 border ${selectedClassroomFilter === 'all' ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'}">
-        <i class="fa-solid fa-users"></i>
-        <span>${isEn() ? 'All' : 'Tots'} (${totalStudents})</span>
-      </button>
-
-      <button onclick="selectedClassroomFilter='unassigned'; renderStudentTrackingPanel()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 border ${selectedClassroomFilter === 'unassigned' ? 'bg-amber-500 text-white border-amber-600 shadow-xs' : (unassignedStudents.length > 0 ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-50 text-slate-500 border-slate-200')}">
-        <i class="fa-solid fa-clock"></i>
-        <span>${isEn() ? 'Pending assignment' : "Pendents d'assignar"} (${unassignedStudents.length})</span>
-      </button>
-    `;
-
-    allGroupsList.forEach(function(gName) {
-      const countInGroup = students.filter(function(s) { return (s.classGroup || '').trim() === gName; }).length;
-      const isSelected = selectedClassroomFilter === gName;
-      const encodedG = encodeURIComponent(gName);
-      const assignedList = getGroupAssignedReadings(gName);
-      const assignedCount = assignedList.length;
-
-      groupTabsHTML += `
-        <div class="inline-flex items-center gap-1.5 p-1 rounded-2xl border transition ${isSelected ? 'bg-emerald-100/70 border-emerald-300 shadow-sm' : 'bg-emerald-50/50 border-emerald-200/80'}">
-          <button onclick="selectedClassroomFilter=decodeURIComponent('${encodedG}'); renderStudentTrackingPanel()" class="${isSelected ? 'bg-emerald-600 text-white font-semibold shadow-sm border border-emerald-700/20' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-medium'} rounded-xl px-3.5 py-2 inline-flex items-center gap-2 transition-all text-xs">
-            <i class="fa-solid fa-chalkboard w-4 h-4 flex items-center justify-center"></i>
-            <span>${escapeHtmlAttr(gName)} (${countInGroup})</span>
-          </button>
-          <button onclick="renderClassroomGradeBook(decodeURIComponent('${encodedG}'))" title="${isEn() ? 'Class Grades Table' : 'Taula de notes d\'aula'}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm border border-emerald-700/20 rounded-xl px-3.5 py-2 inline-flex items-center gap-2 transition-all whitespace-nowrap text-xs">
-            <i class="fa-solid fa-table-cells-large w-4 h-4 flex items-center justify-center text-xs" data-lucide="layout-grid"></i>
-            <span class="whitespace-nowrap">${isEn() ? 'Class Grades Table' : "Taula de notes d'aula"}</span>
-          </button>
-          <button onclick="openAssignReadingsModal(decodeURIComponent('${encodedG}'))" title="${isEn() ? 'Assign Readings' : 'Assigna lectures'}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm border border-emerald-700/20 rounded-xl px-3 py-2 inline-flex items-center gap-1.5 transition-all whitespace-nowrap text-xs">
-            <i class="fa-solid fa-book-bookmark w-4 h-4 flex items-center justify-center text-xs" data-lucide="bookmark-plus"></i>
-            <span class="whitespace-nowrap">${isEn() ? 'Assign Readings' : 'Assigna lectures'}${assignedCount > 0 ? ' (' + assignedCount + ')' : ''}</span>
-          </button>
-        </div>
-      `;
-    });
-
-    // Opcions per als desplegables d'assignació
-    let groupSelectOptionsHTML = '<option value="">' + (isEn() ? "⏳ Pending assignment" : "⏳ Pendent d'assignar") + '</option>';
-    allGroupsList.forEach(function(gName) {
-      groupSelectOptionsHTML += '<option value="' + escapeHtmlAttr(gName) + '">🏫 ' + escapeHtmlAttr(gName) + '</option>';
-    });
-
-    // Files de la taula d'alumnes
-    let rows = '';
-    visibleStudents.forEach(function(u) {
-      const pts = u.points || 0;
-      const rank = getRankDetails(pts);
-      const completedList = Array.isArray(u.completedReadings) ? u.completedReadings : [];
-      const completedCount = completedList.length;
-      const currentGrp = (u.classGroup || '').trim();
-      const uScores = u.scores || {};
-      const uHistory = u.readingHistory || {};
-
-      let rowSelectOptions = '<option value="" ' + (!currentGrp ? 'selected' : '') + '>' + (isEn() ? "⏳ Pending assignment" : "⏳ Pendent d'assignar") + '</option>';
-      allGroupsList.forEach(function(gName) {
-        rowSelectOptions += '<option value="' + escapeHtmlAttr(gName) + '" ' + (currentGrp === gName ? 'selected' : '') + '>🏫 ' + escapeHtmlAttr(gName) + '</option>';
-      });
-
-      // Construcció del desplegable de lectures d'aquest alumne
-      let readingsDetailHTML = '';
-      if (completedCount === 0) {
-        readingsDetailHTML = '<p class="text-xs text-slate-500 italic py-2">' + (isEn() ? 'This student has not completed any readings yet.' : 'Aquest alumne encara no ha completat cap lectura.') + '</p>';
-      } else {
-        readingsDetailHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">';
-        completedList.forEach(function(rId) {
-          const catInfo = readingsCatalogMap[rId] || null;
-          const histInfo = uHistory[rId] || null;
-          const rTitle = (histInfo && histInfo.title) || (catInfo && catInfo.title) || ((isEn() ? 'Reading (' : 'Lectura (') + rId.slice(0, 6) + '...)');
-          const rCode = catInfo ? catInfo.code : '';
-
-          let scoreBadgeHTML = '';
-          let taxonomyPillsHTML = '';
-
-          if (histInfo && histInfo.total > 0) {
-            const pct = histInfo.percentage !== undefined ? histInfo.percentage : Math.round((histInfo.score / histInfo.total) * 100);
-            const badgeTone = pct >= 75
-              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-              : (pct >= 50 ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-rose-100 text-rose-800 border-rose-300');
-
-            const wpmBadgeText = (histInfo.wpm !== undefined && histInfo.wpm !== null)
-              ? (' · <span title="' + (histInfo.readingSeconds ? (histInfo.readingSeconds + 's · ' + (histInfo.wordCount || 0) + ' ' + (isEn() ? 'words' : 'paraules')) : '') + '">⚡ ' + histInfo.wpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>')
-              : '';
-
-            scoreBadgeHTML = '<span class="text-[11px] font-black px-2 py-0.5 rounded-md border ' + badgeTone + '">' +
-              histInfo.score + '/' + histInfo.total + ' ' + (isEn() ? 'correct' : 'encerts') + ' (' + pct + '%)' + wpmBadgeText + ' · ' + histInfo.points + ' PTS</span>';
-
-            if (histInfo.stats) {
-              const taxKeysOrder = ['literal', 'inferential', 'figurative', 'opinion', 'creative'];
-              let pills = '';
-              taxKeysOrder.forEach(function(tKey) {
-                const st = histInfo.stats[tKey];
-                if (st && st.total > 0) {
-                  const tCfg = TAXONOMY_CONFIG[tKey] || TAXONOMY_CONFIG.literal;
-                  const correctDisplay = Math.round(st.correct * 10) / 10;
-                  pills += '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ' + tCfg.color + ' inline-flex items-center gap-1">' +
-                    '<i class="fa-solid ' + tCfg.icon + '"></i> ' + getLocalizedTaxonomyLabel(tKey) + ': <strong>' + correctDisplay + '/' + st.total + '</strong></span>';
-                }
-              });
-              taxonomyPillsHTML = pills ? ('<div class="flex flex-wrap gap-1.5 pt-1">' + pills + '</div>') : '';
-            }
-          } else {
-            const savedPts = uScores[rId] !== undefined ? uScores[rId] : 0;
-            const estMax = catInfo && catInfo.questionCount > 0 ? (catInfo.questionCount * (catInfo.pointsPerQuestion || 1)) : 0;
-            const ptsText = estMax > 0 ? (savedPts + '/' + estMax + ' PTS') : (savedPts + ' PTS');
-            scoreBadgeHTML = '<span class="text-[11px] font-black px-2 py-0.5 rounded-md border bg-indigo-50 text-indigo-800 border-indigo-200">' + ptsText + '</span>';
-            taxonomyPillsHTML = '<p class="text-[10px] text-slate-400 italic pt-0.5">' + (isEn() ? 'Reading completed before v0.40.0 (skill breakdown will be recorded when retaken).' : 'Lectura completada abans de la v0.40.0 (el desglossament per tipologia es registrarà quan la torni a fer).') + '</p>';
-          }
-
-          readingsDetailHTML += `
-            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between gap-1.5">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  ${rCode ? '<span class="text-[10px] font-mono font-bold text-indigo-600 mr-1.5">' + rCode + '</span>' : ''}
-                  <button type="button" onclick="renderReader('${rId}')" title="${isEn() ? 'Open this reading' : 'Obrir aquesta lectura'}" class="text-xs font-extrabold text-slate-800 hover:text-indigo-600 text-left transition">
-                    ${escapeHtmlAttr(rTitle)}
-                  </button>
-                </div>
-                <div class="shrink-0">${scoreBadgeHTML}</div>
-              </div>
-              ${taxonomyPillsHTML}
-            </div>
-          `;
-        });
-        readingsDetailHTML += '</div>';
-      }
-
-      const lecturesBtnHTML = completedCount > 0
-        ? `<button type="button" onclick="toggleStudentReadingsAccordion('${u.id}')" title="${isEn() ? 'Click to expand readings and scores' : 'Clica per desplegar les lectures i puntuacions'}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold transition shadow-2xs">
-            <i class="fa-solid fa-book-open text-[11px]"></i>
-            <span>${completedCount}</span>
-            <i id="student-readings-chevron-${u.id}" class="fa-solid fa-chevron-down text-[10px] transition-transform duration-200"></i>
-          </button>`
-        : `<span class="text-xs font-bold text-slate-400">0</span>`;
-
-      let studentTableSummaryHTML = '';
-      const studentDoneEntries = completedList.map(function(rId) { return uHistory[rId]; }).filter(function(h) { return h && h.total > 0; });
-      if (studentDoneEntries.length > 0) {
-        const pcts = studentDoneEntries.map(function(h) { return h.percentage !== undefined ? h.percentage : Math.round((h.score / h.total) * 100); });
-        const avgPct = Math.round(pcts.reduce(function(a, b) { return a + b; }, 0) / pcts.length);
-        const validWpms = studentDoneEntries.filter(function(h) { return typeof h.wpm === 'number' && h.wpm > 0; }).map(function(h) { return h.wpm; });
-        const avgWpm = validWpms.length > 0 ? Math.round(validWpms.reduce(function(a, b) { return a + b; }, 0) / validWpms.length) : null;
-
-        studentTableSummaryHTML = '<div class="text-[10px] text-slate-500 font-bold mt-1 flex items-center justify-center gap-1 flex-wrap">' +
-          '<span title="' + (isEn() ? 'Average accuracy' : 'Mitjana encert') + '">' + avgPct + '% ' + (isEn() ? 'acc.' : 'encert') + '</span>' +
-          (avgWpm ? ('<span class="text-slate-300">·</span><span class="text-indigo-600 font-extrabold" title="' + (isEn() ? 'Average reading speed' : 'Velocitat lectora mitjana') + '"><i class="fa-solid fa-gauge-high text-[9px]"></i> ' + avgWpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>') : '') +
-          '</div>';
-      }
-
-      rows += `
-        <tr class="border-b border-slate-100 hover:bg-slate-50/90 transition">
-          <td class="p-3 text-center">
-            <input type="checkbox" value="${u.id}" onchange="updateBulkAssignBar()" class="student-bulk-checkbox w-4 h-4 text-indigo-600 rounded border-slate-300 cursor-pointer">
-          </td>
-          <td class="p-3">
-            <div class="text-sm font-bold text-slate-800">${escapeHtmlAttr(u.displayName || (isEn() ? 'Student' : 'Alumne/a'))}</div>
-            <div class="text-[11px] text-slate-400">${escapeHtmlAttr(u.school || userSchool || (isEn() ? 'School not specified' : 'Centre no especificat'))}</div>
-          </td>
-          <td class="p-3">
-            <select onchange="assignStudentToClassGroup('${u.id}', this.value)" class="p-1.5 text-xs font-bold rounded-lg border outline-none cursor-pointer transition ${currentGrp ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-amber-50 text-amber-900 border-amber-300'}">
-              ${rowSelectOptions}
-            </select>
-          </td>
-          <td class="p-3 text-xs text-amber-800 font-bold hidden md:table-cell">
-            <span class="inline-flex items-center gap-1 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/80">
-              <i class="fa-solid ${rank.icon} text-amber-600"></i> ${getLocalizedRankName(rank.name)}
-            </span>
-          </td>
-          <td class="p-3 text-center">${lecturesBtnHTML}${studentTableSummaryHTML}</td>
-          <td class="p-3 text-sm text-right font-black text-amber-600">${pts} PTS</td>
-        </tr>
-        <tr id="student-readings-row-${u.id}" class="hidden bg-indigo-50/40 border-b border-indigo-100">
-          <td colspan="6" class="p-3.5 sm:p-4">
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-black text-indigo-950 flex items-center gap-1.5">
-                  <i class="fa-solid fa-chart-column text-indigo-600"></i>
-                  ${(isEn() ? 'Reading breakdown for ' : 'Desglossament de lectures de ') + escapeHtmlAttr(u.displayName || (isEn() ? 'Student' : 'Alumne/a'))} (${completedCount})
-                </span>
-                <button type="button" onclick="toggleStudentReadingsAccordion('${u.id}')" class="text-[11px] font-bold text-slate-500 hover:text-slate-800">
-                  <i class="fa-solid fa-xmark mr-0.5"></i> ${isEn() ? 'Close details' : 'Tancar detall'}
-                </button>
-              </div>
-              ${readingsDetailHTML}
-            </div>
-          </td>
-        </tr>
-      `;
-    });
-
-    const activeGroupEncoded = encodeURIComponent(selectedClassroomFilter);
-    const isSpecificGroupActive = selectedClassroomFilter !== 'all' && selectedClassroomFilter !== 'unassigned';
-
-    app.innerHTML = `
-      <div class="max-w-6xl mx-auto space-y-6">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-          <button onclick="resetFiltersAndRenderCatalog()" class="text-slate-500 hover:text-slate-800 text-sm font-medium inline-flex items-center">
-            <i class="fa-solid fa-arrow-left mr-1"></i> ${isEn() ? 'Back to catalog' : 'Tornar al catàleg'}
-          </button>
-
-          <div class="flex items-center gap-2 flex-wrap">
-            <button onclick="configureAiRubricEndpoint()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold px-3.5 py-2 rounded-xl text-xs md:text-sm shadow-2xs flex items-center gap-1.5 transition">
-              <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i>
-              <span>${isEn() ? 'Configure AI (Gemini)' : 'Configurar IA (Gemini)'}</span>
-            </button>
-            <button onclick="createTeacherClassGroup()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs md:text-sm shadow flex items-center gap-1.5 transition">
-              <i class="fa-solid fa-folder-plus"></i>
-              <span>${isEn() ? '+ New Classroom / Group' : '+ Nova Aula / Classe'}</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- CAPÇALERA DE GESTIÓ DOCENT I CENTRE -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-            <div>
-              <h1 class="text-2xl font-black text-slate-800 flex items-center gap-2">
-                <i class="fa-solid fa-users-rectangle text-indigo-600"></i> ${isEn() ? 'Classroom and Student Management' : "Gestió d'Aules i Alumnes"}
-              </h1>
-              <p class="text-xs text-slate-500 mt-0.5">
-                ${isEn() ? 'School:' : 'Centre:'} <strong class="text-slate-700">${escapeHtmlAttr(userSchool || (isEn() ? 'Not defined in profile' : 'No definit al perfil'))}</strong> · ${isEn() ? 'Organize linked students into classes, levels or reading groups.' : 'Organitza els alumnes vinculats en classes, nivells o grups de lectura.'}
-              </p>
-            </div>
-
-            <div class="flex items-center gap-2 bg-indigo-50 px-3.5 py-2 rounded-xl border border-indigo-200">
-              <div>
-                <span class="block text-[10px] font-bold uppercase tracking-wider text-indigo-500">${isEn() ? 'Your Teacher Code (UID)' : 'El teu Codi Docent (UID)'}</span>
-                <span class="text-xs font-mono font-black text-indigo-900 select-all">${currentUser.uid}</span>
-              </div>
-              <button onclick="copyTeacherUidCode()" title="${isEn() ? 'Copy code for students' : 'Copiar codi per als alumnes'}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg transition shadow-2xs flex items-center gap-1">
-                <i class="fa-solid fa-copy"></i> ${isEn() ? 'Copy' : 'Copiar'}
-              </button>
-            </div>
-          </div>
-
-          <!-- PESTANYES D'AULES / GRUPS -->
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-black text-slate-600 uppercase tracking-wide flex items-center gap-1.5">
-                <i class="fa-solid fa-layer-group text-indigo-500"></i> ${isEn() ? 'My Classrooms / Class Groups:' : 'Les meves Aules / Grups Classe:'}
-              </span>
-              ${isSpecificGroupActive ? `
-                <div class="flex items-center gap-2 flex-wrap">
-                  <button onclick="openAssignReadingsModal(decodeURIComponent('${activeGroupEncoded}'))" title="${isEn() ? 'Assign Readings' : 'Assigna lectures'}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-700 shadow-xs transition whitespace-nowrap">
-                    <i class="fa-solid fa-book-bookmark w-3.5 h-3.5 flex items-center justify-center" data-lucide="bookmark-plus"></i>
-                    <span>${isEn() ? 'Assign Readings' : 'Assigna lectures'}${getGroupAssignedReadings(selectedClassroomFilter).length > 0 ? ' (' + getGroupAssignedReadings(selectedClassroomFilter).length + ')' : ''}</span>
-                  </button>
-                  <span class="text-slate-300">|</span>
-                  <button onclick="renameTeacherClassGroup(decodeURIComponent('${activeGroupEncoded}'))" class="text-xs font-bold text-indigo-700 hover:underline flex items-center gap-1">
-                    <i class="fa-solid fa-pen"></i> ${isEn() ? 'Rename' : 'Canviar nom'}
-                  </button>
-                  <span class="text-slate-300">|</span>
-                  <button onclick="deleteTeacherClassGroup(decodeURIComponent('${activeGroupEncoded}'))" class="text-xs font-bold text-red-600 hover:underline flex items-center gap-1">
-                    <i class="fa-solid fa-trash"></i> ${isEn() ? 'Delete classroom' : 'Eliminar aula'}
-                  </button>
-                </div>
-              ` : ''}
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              ${groupTabsHTML}
-            </div>
-          </div>
-
-          <!-- RESUM ESTADÍSTIC DE LA VISTA ACTUAL -->
-          <div class="grid grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 text-center">
-            <div>
-              <span class="block text-lg font-black text-slate-800">${visibleCount}</span>
-              <span class="text-[11px] font-bold text-slate-500">${isEn() ? 'Students shown' : 'Alumnes mostrats'}</span>
-            </div>
-            <div class="border-x border-slate-200">
-              <span class="block text-lg font-black text-indigo-600">${totalReadingsDone}</span>
-              <span class="text-[11px] font-bold text-slate-500">${isEn() ? 'Completed readings' : 'Lectures completades'}</span>
-            </div>
-            <div>
-              <span class="block text-lg font-black text-amber-600">${avgPoints} PTS</span>
-              <span class="text-[11px] font-bold text-slate-500">${isEn() ? 'Average points' : 'Mitjana de punts'}</span>
-            </div>
-          </div>
-
-          <!-- BARRA D'ASSIGNACIÓ MASSIVA -->
-          <div id="bulk-assign-bar" class="hidden bg-indigo-900 text-white p-3 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md">
-            <span class="text-xs font-bold flex items-center gap-2">
-              <i class="fa-solid fa-check-double text-amber-300"></i>
-              <span><strong id="bulk-selected-count" class="text-amber-300 text-sm">0</strong> ${isEn() ? 'students selected' : 'alumnes seleccionats'}</span>
-            </span>
-            <div class="flex items-center gap-2 w-full sm:w-auto">
-              <select id="bulk-target-group-select" class="p-1.5 rounded-lg text-xs font-bold text-slate-900 bg-white outline-none flex-grow sm:flex-grow-0">
-                ${groupSelectOptionsHTML}
-              </select>
-              <button onclick="applyBulkAssignToGroup()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-black px-3.5 py-1.5 rounded-lg text-xs transition shrink-0">
-                ${isEn() ? 'Assign to group' : 'Assignar al grup'}
-              </button>
-            </div>
-          </div>
-
-          <!-- TAULA D'ALUMNES -->
-          <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
-                  <th class="p-3 text-center w-10">
-                    <input type="checkbox" onclick="toggleSelectAllStudents(this)" title="${isEn() ? 'Select all' : 'Seleccionar tots'}" class="w-4 h-4 text-indigo-600 rounded border-slate-300 cursor-pointer">
-                  </th>
-                  <th class="p-3">${isEn() ? 'Student' : 'Alumne/a'}</th>
-                  <th class="p-3">${isEn() ? 'Assigned Classroom / Group' : 'Aula / Classe Assignada'}</th>
-                  <th class="p-3 hidden md:table-cell">${isEn() ? 'Reader Rank' : 'Rang Lector'}</th>
-                  <th class="p-3 text-center">${isEn() ? 'Readings' : 'Lectures'}</th>
-                  <th class="p-3 text-right">${isEn() ? 'Points' : 'Punts'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rows || ('<tr><td colspan="6" class="p-8 text-center text-xs text-slate-400">' + (isEn() ? 'No students found in this view.' : 'No hi ha cap alumne en aquesta vista.') + '</td></tr>')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    `;
-    if (window.lucide && typeof lucide.createIcons === 'function') {
-      lucide.createIcons();
-    }
+    renderStudentTrackingPanelContent();
   } catch (err) {
     console.error(err);
     app.innerHTML = '<div class="p-4 bg-red-100 text-red-700 rounded-xl max-w-2xl mx-auto">' + (isEn() ? 'Error loading students: ' : 'Error en carregar els alumnes: ') + err.message + '</div>';
+  }
+}
+
+function renderStudentTrackingPanelContent() {
+  if (!currentUser || !cachedTrackingState) return;
+  const app = document.getElementById('app');
+  const students = cachedTrackingState.myStudents;
+  const freeStudents = cachedTrackingState.freeStudents;
+  const readingsCatalogMap = cachedTrackingState.readingsCatalogMap;
+  const allGroupsList = cachedTrackingState.allGroupsList;
+
+  students.sort(function(a, b) {
+    return (a.displayName || '').localeCompare(b.displayName || '', 'ca');
+  });
+
+  const totalStudents = students.length;
+  const totalFreeStudents = freeStudents.length;
+  const unassignedStudents = students.filter(function(s) { return !(s.classGroup || '').trim(); });
+
+  if (selectedClassroomFilter !== 'all' && selectedClassroomFilter !== 'unassigned' && !allGroupsList.includes(selectedClassroomFilter)) {
+    selectedClassroomFilter = 'all';
+  }
+
+  let visibleStudents = students;
+  if (selectedClassroomFilter === 'unassigned') {
+    visibleStudents = unassignedStudents;
+  } else if (selectedClassroomFilter !== 'all') {
+    visibleStudents = students.filter(function(s) { return (s.classGroup || '').trim() === selectedClassroomFilter; });
+  }
+
+  // Emmagatzemem les dades per a l'exportació neta del full de càlcul (Excel)
+  window.currentTrackingExportData = {
+    selectedGroup: selectedClassroomFilter,
+    visibleStudents: visibleStudents,
+    allStudents: students,
+    allGroupsList: allGroupsList,
+    readingsCatalogMap: readingsCatalogMap
+  };
+  window.classroomTrackingCatalogMap = readingsCatalogMap;
+  if (!window.classroomTrackingStudentsMap) window.classroomTrackingStudentsMap = {};
+  students.forEach(function(s) { window.classroomTrackingStudentsMap[s.id] = s; });
+
+  // Estadístiques ràpides del grup seleccionat
+  const visibleCount = visibleStudents.length;
+  const avgPoints = visibleCount > 0 ? Math.round(visibleStudents.reduce(function(acc, s) { return acc + (s.points || 0); }, 0) / visibleCount) : 0;
+  const totalReadingsDone = visibleStudents.reduce(function(acc, s) { return acc + ((s.completedReadings || []).length); }, 0);
+
+  // Pestanyes d'Aules / Grups
+  let groupTabsHTML = `
+    <button onclick="selectedClassroomFilter='all'; renderStudentTrackingPanelContent()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 border ${selectedClassroomFilter === 'all' ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'}">
+      <i class="fa-solid fa-users"></i>
+      <span>${isEn() ? 'All' : 'Tots'} (${totalStudents})</span>
+    </button>
+
+    <button onclick="selectedClassroomFilter='unassigned'; renderStudentTrackingPanelContent()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 border ${selectedClassroomFilter === 'unassigned' ? 'bg-amber-500 text-white border-amber-600 shadow-xs' : (unassignedStudents.length > 0 ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-50 text-slate-500 border-slate-200')}">
+      <i class="fa-solid fa-clock"></i>
+      <span>${isEn() ? 'Pending assignment' : "Pendents d'assignar"} (${unassignedStudents.length})</span>
+    </button>
+  `;
+
+  allGroupsList.forEach(function(gName) {
+    const countInGroup = students.filter(function(s) { return (s.classGroup || '').trim() === gName; }).length;
+    const isSelected = selectedClassroomFilter === gName;
+    const encodedG = encodeURIComponent(gName);
+    const assignedList = getGroupAssignedReadings(gName);
+    const assignedCount = assignedList.length;
+
+    groupTabsHTML += `
+      <div class="inline-flex items-center gap-1.5 p-1 rounded-2xl border transition ${isSelected ? 'bg-emerald-100/70 border-emerald-300 shadow-sm' : 'bg-emerald-50/50 border-emerald-200/80'}">
+        <button onclick="selectedClassroomFilter=decodeURIComponent('${encodedG}'); renderStudentTrackingPanelContent()" class="${isSelected ? 'bg-emerald-600 text-white font-semibold shadow-sm border border-emerald-700/20' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-medium'} rounded-xl px-3.5 py-2 inline-flex items-center gap-2 transition-all text-xs">
+          <i class="fa-solid fa-chalkboard w-4 h-4 flex items-center justify-center"></i>
+          <span>${escapeHtmlAttr(gName)} (${countInGroup})</span>
+        </button>
+        <button onclick="renderClassroomGradeBook(decodeURIComponent('${encodedG}'))" title="${isEn() ? 'Class Grades Table' : 'Taula de notes d\'aula'}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm border border-emerald-700/20 rounded-xl px-3.5 py-2 inline-flex items-center gap-2 transition-all whitespace-nowrap text-xs">
+          <i class="fa-solid fa-table-cells-large w-4 h-4 flex items-center justify-center text-xs" data-lucide="layout-grid"></i>
+          <span class="whitespace-nowrap">${isEn() ? 'Class Grades Table' : "Taula de notes d'aula"}</span>
+        </button>
+        <button onclick="openAssignReadingsModal(decodeURIComponent('${encodedG}'))" title="${isEn() ? 'Assign Readings' : 'Assigna lectures'}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm border border-emerald-700/20 rounded-xl px-3 py-2 inline-flex items-center gap-1.5 transition-all whitespace-nowrap text-xs">
+          <i class="fa-solid fa-book-bookmark w-4 h-4 flex items-center justify-center text-xs" data-lucide="bookmark-plus"></i>
+          <span class="whitespace-nowrap">${isEn() ? 'Assign Readings' : 'Assigna lectures'}${assignedCount > 0 ? ' (' + assignedCount + ')' : ''}</span>
+        </button>
+      </div>
+    `;
+  });
+
+  // Opcions per als desplegables d'assignació
+  let groupSelectOptionsHTML = '<option value="">' + (isEn() ? "⏳ Pending assignment" : "⏳ Pendent d'assignar") + '</option>';
+  allGroupsList.forEach(function(gName) {
+    groupSelectOptionsHTML += '<option value="' + escapeHtmlAttr(gName) + '">🏫 ' + escapeHtmlAttr(gName) + '</option>';
+  });
+
+  // Files de la taula d'alumnes
+  let rows = '';
+  visibleStudents.forEach(function(u) {
+    const pts = u.points || 0;
+    const rank = getRankDetails(pts);
+    const completedList = Array.isArray(u.completedReadings) ? u.completedReadings : [];
+    const completedCount = completedList.length;
+    const currentGrp = (u.classGroup || '').trim();
+    const uScores = u.scores || {};
+    const uHistory = u.readingHistory || {};
+
+    let rowSelectOptions = '<option value="" ' + (!currentGrp ? 'selected' : '') + '>' + (isEn() ? "⏳ Pending assignment" : "⏳ Pendent d'assignar") + '</option>';
+    allGroupsList.forEach(function(gName) {
+      rowSelectOptions += '<option value="' + escapeHtmlAttr(gName) + '" ' + (currentGrp === gName ? 'selected' : '') + '>🏫 ' + escapeHtmlAttr(gName) + '</option>';
+    });
+
+    // Construcció del desplegable de lectures d'aquest alumne
+    let readingsDetailHTML = '';
+    if (completedCount === 0) {
+      readingsDetailHTML = '<p class="text-xs text-slate-500 italic py-2">' + (isEn() ? 'This student has not completed any readings yet.' : 'Aquest alumne encara no ha completat cap lectura.') + '</p>';
+    } else {
+      readingsDetailHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">';
+      completedList.forEach(function(rId) {
+        const catInfo = readingsCatalogMap[rId] || null;
+        const histInfo = uHistory[rId] || null;
+        const rTitle = (histInfo && histInfo.title) || (catInfo && catInfo.title) || ((isEn() ? 'Reading (' : 'Lectura (') + rId.slice(0, 6) + '...)');
+        const rCode = catInfo ? catInfo.code : '';
+
+        let scoreBadgeHTML = '';
+        let taxonomyPillsHTML = '';
+
+        if (histInfo && histInfo.total > 0) {
+          const pct = histInfo.percentage !== undefined ? histInfo.percentage : Math.round((histInfo.score / histInfo.total) * 100);
+          const badgeTone = pct >= 75
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+            : (pct >= 50 ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-rose-100 text-rose-800 border-rose-300');
+
+          const wpmBadgeText = (histInfo.wpm !== undefined && histInfo.wpm !== null)
+            ? (' · <span title="' + (histInfo.readingSeconds ? (histInfo.readingSeconds + 's · ' + (histInfo.wordCount || 0) + ' ' + (isEn() ? 'words' : 'paraules')) : '') + '">⚡ ' + histInfo.wpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>')
+            : '';
+
+          scoreBadgeHTML = '<span class="text-[11px] font-black px-2 py-0.5 rounded-md border ' + badgeTone + '">' +
+            histInfo.score + '/' + histInfo.total + ' ' + (isEn() ? 'correct' : 'encerts') + ' (' + pct + '%)' + wpmBadgeText + ' · ' + histInfo.points + ' PTS</span>';
+
+          if (histInfo.stats) {
+            const taxKeysOrder = ['literal', 'inferential', 'figurative', 'opinion', 'creative'];
+            let pills = '';
+            taxKeysOrder.forEach(function(tKey) {
+              const st = histInfo.stats[tKey];
+              if (st && st.total > 0) {
+                const tCfg = TAXONOMY_CONFIG[tKey] || TAXONOMY_CONFIG.literal;
+                const correctDisplay = Math.round(st.correct * 10) / 10;
+                pills += '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ' + tCfg.color + ' inline-flex items-center gap-1">' +
+                  '<i class="fa-solid ' + tCfg.icon + '"></i> ' + getLocalizedTaxonomyLabel(tKey) + ': <strong>' + correctDisplay + '/' + st.total + '</strong></span>';
+              }
+            });
+            taxonomyPillsHTML = pills ? ('<div class="flex flex-wrap gap-1.5 pt-1">' + pills + '</div>') : '';
+          }
+        } else {
+          const savedPts = uScores[rId] !== undefined ? uScores[rId] : 0;
+          const estMax = catInfo && catInfo.questionCount > 0 ? (catInfo.questionCount * (catInfo.pointsPerQuestion || 1)) : 0;
+          const ptsText = estMax > 0 ? (savedPts + '/' + estMax + ' PTS') : (savedPts + ' PTS');
+          scoreBadgeHTML = '<span class="text-[11px] font-black px-2 py-0.5 rounded-md border bg-indigo-50 text-indigo-800 border-indigo-200">' + ptsText + '</span>';
+          taxonomyPillsHTML = '<p class="text-[10px] text-slate-400 italic pt-0.5">' + (isEn() ? 'Reading completed before v0.40.0 (skill breakdown will be recorded when retaken).' : 'Lectura completada abans de la v0.40.0 (el desglossament per tipologia es registrarà quan la torni a fer).') + '</p>';
+        }
+
+        readingsDetailHTML += `
+          <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between gap-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                ${rCode ? '<span class="text-[10px] font-mono font-bold text-indigo-600 mr-1.5">' + rCode + '</span>' : ''}
+                <button type="button" onclick="renderReader('${rId}')" title="${isEn() ? 'Open this reading' : 'Obrir aquesta lectura'}" class="text-xs font-extrabold text-slate-800 hover:text-indigo-600 text-left transition">
+                  ${escapeHtmlAttr(rTitle)}
+                </button>
+              </div>
+              <div class="shrink-0">${scoreBadgeHTML}</div>
+            </div>
+            ${taxonomyPillsHTML}
+          </div>
+        `;
+      });
+      readingsDetailHTML += '</div>';
+    }
+
+    const lecturesBtnHTML = completedCount > 0
+      ? `<button type="button" onclick="toggleStudentReadingsAccordion('${u.id}')" title="${isEn() ? 'Click to expand readings and scores' : 'Clica per desplegar les lectures i puntuacions'}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold transition shadow-2xs">
+          <i class="fa-solid fa-book-open text-[11px]"></i>
+          <span>${completedCount}</span>
+          <i id="student-readings-chevron-${u.id}" class="fa-solid fa-chevron-down text-[10px] transition-transform duration-200"></i>
+        </button>`
+      : `<span class="text-xs font-bold text-slate-400">0</span>`;
+
+    let studentTableSummaryHTML = '';
+    const studentDoneEntries = completedList.map(function(rId) { return uHistory[rId]; }).filter(function(h) { return h && h.total > 0; });
+    if (studentDoneEntries.length > 0) {
+      const pcts = studentDoneEntries.map(function(h) { return h.percentage !== undefined ? h.percentage : Math.round((h.score / h.total) * 100); });
+      const avgPct = Math.round(pcts.reduce(function(a, b) { return a + b; }, 0) / pcts.length);
+      const validWpms = studentDoneEntries.filter(function(h) { return typeof h.wpm === 'number' && h.wpm > 0; }).map(function(h) { return h.wpm; });
+      const avgWpm = validWpms.length > 0 ? Math.round(validWpms.reduce(function(a, b) { return a + b; }, 0) / validWpms.length) : null;
+
+      studentTableSummaryHTML = '<div class="text-[10px] text-slate-500 font-bold mt-1 flex items-center justify-center gap-1 flex-wrap">' +
+        '<span title="' + (isEn() ? 'Average accuracy' : 'Mitjana encert') + '">' + avgPct + '% ' + (isEn() ? 'acc.' : 'encert') + '</span>' +
+        (avgWpm ? ('<span class="text-slate-300">·</span><span class="text-indigo-600 font-extrabold" title="' + (isEn() ? 'Average reading speed' : 'Velocitat lectora mitjana') + '"><i class="fa-solid fa-gauge-high text-[9px]"></i> ' + avgWpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>') : '') +
+        '</div>';
+    }
+
+    rows += `
+      <tr class="border-b border-slate-100 hover:bg-slate-50/90 transition">
+        <td class="p-3 text-center">
+          <input type="checkbox" value="${u.id}" onchange="updateBulkAssignBar()" class="student-bulk-checkbox w-4 h-4 text-indigo-600 rounded border-slate-300 cursor-pointer">
+        </td>
+        <td class="p-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-800">${escapeHtmlAttr(u.displayName || (isEn() ? 'Student' : 'Alumne/a'))}</div>
+              <div class="text-[11px] text-slate-400">${escapeHtmlAttr(u.school || userSchool || (isEn() ? 'School not specified' : 'Centre no especificat'))}</div>
+            </div>
+            <button type="button" onclick="unlinkStudentFromClassroom('${u.id}')" title="${isEn() ? 'Unlink student from classroom' : 'Desvincular alumne de la meva aula'}" class="shrink-0 text-[11px] font-semibold text-slate-400 hover:text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg transition inline-flex items-center gap-1">
+              <i class="fa-solid fa-link-slash text-[10px]"></i>
+              <span class="hidden sm:inline">${isEn() ? 'Unlink' : 'Desvincular'}</span>
+            </button>
+          </div>
+        </td>
+        <td class="p-3">
+          <select onchange="assignStudentToClassGroup('${u.id}', this.value)" class="p-1.5 text-xs font-bold rounded-lg border outline-none cursor-pointer transition ${currentGrp ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-amber-50 text-amber-900 border-amber-300'}">
+            ${rowSelectOptions}
+          </select>
+        </td>
+        <td class="p-3 text-xs text-amber-800 font-bold hidden md:table-cell">
+          <span class="inline-flex items-center gap-1 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/80">
+            <i class="fa-solid ${rank.icon} text-amber-600"></i> ${getLocalizedRankName(rank.name)}
+          </span>
+        </td>
+        <td class="p-3 text-center">${lecturesBtnHTML}${studentTableSummaryHTML}</td>
+        <td class="p-3 text-sm text-right font-black text-amber-600">${pts} PTS</td>
+      </tr>
+      <tr id="student-readings-row-${u.id}" class="hidden bg-indigo-50/40 border-b border-indigo-100">
+        <td colspan="6" class="p-3.5 sm:p-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-indigo-950 flex items-center gap-1.5">
+                <i class="fa-solid fa-chart-column text-indigo-600"></i>
+                ${(isEn() ? 'Reading breakdown for ' : 'Desglossament de lectures de ') + escapeHtmlAttr(u.displayName || (isEn() ? 'Student' : 'Alumne/a'))} (${completedCount})
+              </span>
+              <button type="button" onclick="toggleStudentReadingsAccordion('${u.id}')" class="text-[11px] font-bold text-slate-500 hover:text-slate-800">
+                <i class="fa-solid fa-xmark mr-0.5"></i> ${isEn() ? 'Close details' : 'Tancar detall'}
+              </button>
+            </div>
+            ${readingsDetailHTML}
+          </div>
+        </td>
+      </tr>
+    `;
+  });
+
+  const activeGroupEncoded = encodeURIComponent(selectedClassroomFilter);
+  const isSpecificGroupActive = selectedClassroomFilter !== 'all' && selectedClassroomFilter !== 'unassigned';
+  const isUnassignedTab = currentTeacherStudentsTab === 'unassigned_students';
+  const filteredFreeCount = filterFreeStudentsByQuery(freeStudents, freeStudentsSearchQuery).length;
+
+  const mainTabsSwitcherHTML = `
+    <div class="inline-flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200">
+      <button type="button" onclick="switchTeacherStudentsTab('my_students')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition flex items-center gap-2 ${!isUnassignedTab ? 'bg-white text-indigo-700 shadow-xs border border-slate-200/80' : 'text-slate-600 hover:text-slate-900'}">
+        <i class="fa-solid fa-users"></i>
+        <span>${isEn() ? 'My students' : 'Els meus alumnes'}</span>
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-black ${!isUnassignedTab ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-200 text-slate-700'}">${totalStudents}</span>
+      </button>
+      <button type="button" onclick="switchTeacherStudentsTab('unassigned_students')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition flex items-center gap-2 ${isUnassignedTab ? 'bg-white text-emerald-700 shadow-xs border border-slate-200/80' : 'text-slate-600 hover:text-slate-900'}">
+        <i class="fa-solid fa-user-plus"></i>
+        <span>${isEn() ? 'Unassigned students' : 'Alumnes sense assignar'}</span>
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-black ${isUnassignedTab ? 'bg-emerald-100 text-emerald-800' : (totalFreeStudents > 0 ? 'bg-amber-200 text-amber-900' : 'bg-slate-200 text-slate-700')}">${totalFreeStudents}</span>
+      </button>
+    </div>
+  `;
+
+  const myStudentsContentHTML = `
+    <!-- PESTANYES D'AULES / GRUPS -->
+    <div class="space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-black text-slate-600 uppercase tracking-wide flex items-center gap-1.5">
+          <i class="fa-solid fa-layer-group text-indigo-500"></i> ${isEn() ? 'My Classrooms / Class Groups:' : 'Les meves Aules / Grups Classe:'}
+        </span>
+        ${isSpecificGroupActive ? `
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="openAssignReadingsModal(decodeURIComponent('${activeGroupEncoded}'))" title="${isEn() ? 'Assign Readings' : 'Assigna lectures'}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-700 shadow-xs transition whitespace-nowrap">
+              <i class="fa-solid fa-book-bookmark w-3.5 h-3.5 flex items-center justify-center" data-lucide="bookmark-plus"></i>
+              <span>${isEn() ? 'Assign Readings' : 'Assigna lectures'}${getGroupAssignedReadings(selectedClassroomFilter).length > 0 ? ' (' + getGroupAssignedReadings(selectedClassroomFilter).length + ')' : ''}</span>
+            </button>
+            <span class="text-slate-300">|</span>
+            <button onclick="renameTeacherClassGroup(decodeURIComponent('${activeGroupEncoded}'))" class="text-xs font-bold text-indigo-700 hover:underline flex items-center gap-1">
+              <i class="fa-solid fa-pen"></i> ${isEn() ? 'Rename' : 'Canviar nom'}
+            </button>
+            <span class="text-slate-300">|</span>
+            <button onclick="deleteTeacherClassGroup(decodeURIComponent('${activeGroupEncoded}'))" class="text-xs font-bold text-red-600 hover:underline flex items-center gap-1">
+              <i class="fa-solid fa-trash"></i> ${isEn() ? 'Delete classroom' : 'Eliminar aula'}
+            </button>
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        ${groupTabsHTML}
+      </div>
+    </div>
+
+    <!-- RESUM ESTADÍSTIC DE LA VISTA ACTUAL -->
+    <div class="grid grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 text-center">
+      <div>
+        <span class="block text-lg font-black text-slate-800">${visibleCount}</span>
+        <span class="text-[11px] font-bold text-slate-500">${isEn() ? 'Students shown' : 'Alumnes mostrats'}</span>
+      </div>
+      <div class="border-x border-slate-200">
+        <span class="block text-lg font-black text-indigo-600">${totalReadingsDone}</span>
+        <span class="text-[11px] font-bold text-slate-500">${isEn() ? 'Completed readings' : 'Lectures completades'}</span>
+      </div>
+      <div>
+        <span class="block text-lg font-black text-amber-600">${avgPoints} PTS</span>
+        <span class="text-[11px] font-bold text-slate-500">${isEn() ? 'Average points' : 'Mitjana de punts'}</span>
+      </div>
+    </div>
+
+    <!-- BARRA D'ASSIGNACIÓ MASSIVA -->
+    <div id="bulk-assign-bar" class="hidden bg-indigo-900 text-white p-3 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md">
+      <span class="text-xs font-bold flex items-center gap-2">
+        <i class="fa-solid fa-check-double text-amber-300"></i>
+        <span><strong id="bulk-selected-count" class="text-amber-300 text-sm">0</strong> ${isEn() ? 'students selected' : 'alumnes seleccionats'}</span>
+      </span>
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <select id="bulk-target-group-select" class="p-1.5 rounded-lg text-xs font-bold text-slate-900 bg-white outline-none flex-grow sm:flex-grow-0">
+          ${groupSelectOptionsHTML}
+        </select>
+        <button onclick="applyBulkAssignToGroup()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-black px-3.5 py-1.5 rounded-lg text-xs transition shrink-0">
+          ${isEn() ? 'Assign to group' : 'Assignar al grup'}
+        </button>
+      </div>
+    </div>
+
+    <!-- TAULA D'ALUMNES -->
+    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+            <th class="p-3 text-center w-10">
+              <input type="checkbox" onclick="toggleSelectAllStudents(this)" title="${isEn() ? 'Select all' : 'Seleccionar tots'}" class="w-4 h-4 text-indigo-600 rounded border-slate-300 cursor-pointer">
+            </th>
+            <th class="p-3">${isEn() ? 'Student' : 'Alumne/a'}</th>
+            <th class="p-3">${isEn() ? 'Assigned Classroom / Group' : 'Aula / Classe Assignada'}</th>
+            <th class="p-3 hidden md:table-cell">${isEn() ? 'Reader Rank' : 'Rang Lector'}</th>
+            <th class="p-3 text-center">${isEn() ? 'Readings' : 'Lectures'}</th>
+            <th class="p-3 text-right">${isEn() ? 'Points' : 'Punts'}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows || ('<tr><td colspan="6" class="p-8 text-center text-xs text-slate-400">' + (isEn() ? 'No students found in this view.' : 'No hi ha cap alumne en aquesta vista.') + '</td></tr>')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  const unassignedStudentsContentHTML = `
+    <div class="space-y-4">
+      <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="text-xs text-emerald-950 space-y-0.5">
+          <p class="font-extrabold flex items-center gap-1.5">
+            <i class="fa-solid fa-magnifying-glass-plus text-emerald-600"></i>
+            ${isEn() ? 'Open directory of unassigned students' : 'Directori obert d\'alumnes sense mestre assignat'}
+          </p>
+          <p class="text-emerald-800/90">
+            ${isEn()
+              ? 'Students matching your school appear first, followed by all other free students.'
+              : 'Els alumnes del teu mateix centre apareixen primer, seguits de tota la resta d\'alumnes lliures.'}
+          </p>
+        </div>
+        <div class="text-xs font-bold text-emerald-900 bg-white px-3 py-1.5 rounded-lg border border-emerald-200 shrink-0">
+          ${isEn() ? 'Showing' : 'Mostrant'}: <span id="free-students-filtered-count" class="font-black">${filteredFreeCount}</span> / ${totalFreeStudents}
+        </div>
+      </div>
+
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 text-xs"></i>
+        <input
+          id="free-students-search-input"
+          type="text"
+          value="${escapeHtmlAttr(freeStudentsSearchQuery)}"
+          oninput="onFreeStudentsSearchInput(this.value)"
+          placeholder="${isEn() ? 'Quick search by name, email or school...' : 'Cerca ràpida per nom, correu electrònic o centre...'}"
+          class="w-full pl-9 pr-4 py-2.5 text-sm bg-slate-50 focus:bg-white border border-slate-300 focus:border-emerald-500 rounded-xl outline-none transition"
+        >
+      </div>
+
+      <div id="free-students-list-container">
+        ${renderFreeStudentsListHTML(freeStudents)}
+      </div>
+    </div>
+  `;
+
+  app.innerHTML = `
+    <div class="max-w-6xl mx-auto space-y-6">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <button onclick="resetFiltersAndRenderCatalog()" class="text-slate-500 hover:text-slate-800 text-sm font-medium inline-flex items-center">
+          <i class="fa-solid fa-arrow-left mr-1"></i> ${isEn() ? 'Back to catalog' : 'Tornar al catàleg'}
+        </button>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="configureAiRubricEndpoint()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold px-3.5 py-2 rounded-xl text-xs md:text-sm shadow-2xs flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i>
+            <span>${isEn() ? 'Configure AI (Gemini)' : 'Configurar IA (Gemini)'}</span>
+          </button>
+          <button onclick="createTeacherClassGroup()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs md:text-sm shadow flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-folder-plus"></i>
+            <span>${isEn() ? '+ New Classroom / Group' : '+ Nova Aula / Classe'}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- CAPÇALERA DE GESTIÓ DOCENT I CENTRE -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h1 class="text-2xl font-black text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-users-rectangle text-indigo-600"></i> ${isEn() ? 'Classroom and Student Management' : "Gestió d'Aules i Alumnes"}
+            </h1>
+            <p class="text-xs text-slate-500 mt-0.5">
+              ${isEn() ? 'School:' : 'Centre:'} <strong class="text-slate-700">${escapeHtmlAttr(userSchool || (isEn() ? 'Not defined in profile' : 'No definit al perfil'))}</strong> · ${isEn() ? 'Organize linked students into classes, levels or reading groups.' : 'Organitza els alumnes vinculats en classes, nivells o grups de lectura.'}
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2 bg-indigo-50 px-3.5 py-2 rounded-xl border border-indigo-200">
+            <div>
+              <span class="block text-[10px] font-bold uppercase tracking-wider text-indigo-500">${isEn() ? 'Your Teacher Code (UID)' : 'El teu Codi Docent (UID)'}</span>
+              <span class="text-xs font-mono font-black text-indigo-900 select-all">${currentUser.uid}</span>
+            </div>
+            <button onclick="copyTeacherUidCode()" title="${isEn() ? 'Copy code for students' : 'Copiar codi per als alumnes'}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg transition shadow-2xs flex items-center gap-1">
+              <i class="fa-solid fa-copy"></i> ${isEn() ? 'Copy' : 'Copiar'}
+            </button>
+          </div>
+        </div>
+
+        <!-- COMMUTADOR PRINCIPAL: ELS MEUS ALUMNES / ALUMNES SENSE ASSIGNAR -->
+        <div class="flex items-center justify-between flex-wrap gap-3">
+          ${mainTabsSwitcherHTML}
+        </div>
+
+        ${isUnassignedTab ? unassignedStudentsContentHTML : myStudentsContentHTML}
+      </div>
+    </div>
+  `;
+  if (window.lucide && typeof lucide.createIcons === 'function') {
+    lucide.createIcons();
   }
 }
 
