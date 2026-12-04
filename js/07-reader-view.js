@@ -8,7 +8,8 @@ function parseContentWithGlossary(rawText, glossaryList) {
       : (Array.isArray(glossaryList) ? glossaryList.find(function(g) {
           return (g.word || g.term || '').toLowerCase() === word.toLowerCase();
         }) : null);
-    const dataImg = entry && entry.image ? ' data-gloss-img="' + entry.image.replace(/"/g, '&quot;') + '"' : '';
+    const safeEntryImg = (entry && entry.image && typeof normalizeGlossaryImageSrc === 'function') ? normalizeGlossaryImageSrc(entry.image) : (entry && entry.image ? entry.image : '');
+    const dataImg = safeEntryImg ? ' data-gloss-img="' + safeEntryImg.replace(/"/g, '&quot;') + '"' : '';
     const dataDef = entry ? ' data-gloss-def="' + (entry.definition || '').replace(/"/g, '&quot;') + '"' : '';
     const termToShow = entry ? (entry.word || entry.term || word) : word;
     const isGlobalAttr = (entry && entry.isGlobal) ? ' data-gloss-source="global"' : '';
@@ -19,7 +20,8 @@ function parseContentWithGlossary(rawText, glossaryList) {
     glossaryList.forEach(function(g) {
       if (g.word && g.word.trim()) {
         const wordToFind = g.word.trim();
-        const dataImg = g.image ? ' data-gloss-img="' + g.image.replace(/"/g, '&quot;') + '"' : '';
+        const safeGImg = (g.image && typeof normalizeGlossaryImageSrc === 'function') ? normalizeGlossaryImageSrc(g.image) : (g.image || '');
+        const dataImg = safeGImg ? ' data-gloss-img="' + safeGImg.replace(/"/g, '&quot;') + '"' : '';
         const dataDef = ' data-gloss-def="' + (g.definition || '').replace(/"/g, '&quot;') + '"';
         const regex = new RegExp('\\b(' + wordToFind.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')\\b(?![^<]*>|[^[]*])', 'gi');
         processed = processed.replace(regex, '<a href="#glossari-section" onclick="openGlossaryCard(event,this)" class="text-indigo-600 font-bold border-b-2 border-indigo-400 hover:text-indigo-800 transition" title="Consultar al Glossari" data-gloss-word="' + wordToFind.replace(/"/g, '&quot;') + '"' + dataDef + dataImg + '>$1</a>');
@@ -49,7 +51,8 @@ function parseContentWithGlossary(rawText, glossaryList) {
 
     filteredGlobal.forEach(function(g) {
       const wordToFind = (g.word || g.term || '').trim();
-      const dataImg = g.image ? ' data-gloss-img="' + g.image.replace(/"/g, '&quot;') + '"' : '';
+      const safeGlobalImg = (g.image && typeof normalizeGlossaryImageSrc === 'function') ? normalizeGlossaryImageSrc(g.image) : (g.image || '');
+      const dataImg = safeGlobalImg ? ' data-gloss-img="' + safeGlobalImg.replace(/"/g, '&quot;') + '"' : '';
       const dataDef = ' data-gloss-def="' + (g.definition || '').replace(/"/g, '&quot;') + '"';
       let regex = null;
       try {
@@ -420,14 +423,13 @@ async function renderReader(docId) {
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             ${glossaryList.map(function(g) {
-              const hasImg = g.image && g.image.trim();
-              const imgBlock = hasImg
-                ? (hasImg.startsWith('<svg')
-                    ? '<div class="w-full h-28 overflow-hidden rounded-lg border border-teal-200 mb-1.5 bg-slate-50 p-1.5 flex items-center justify-center [&_svg]:max-h-full [&_svg]:max-w-full [&_svg]:w-auto [&_svg]:h-auto">' + hasImg + '</div>'
-                    : '<img src="' + g.image.replace(/"/g, '&quot;') + '" alt="' + (g.word || '').replace(/"/g, '&quot;') + '" class="w-full h-28 object-cover rounded-lg border border-teal-200 mb-1.5 cursor-pointer" onclick="window.open(this.src,\'_blank\')" onerror="this.style.display=\'none\'">')
-                : '';
+              const hasImg = (g.image && typeof normalizeGlossaryImageSrc === 'function') ? normalizeGlossaryImageSrc(g.image) : (g.image && g.image.trim());
+              const inlineSvgCard = (hasImg && typeof decodeGlossarySvgMarkup === 'function') ? decodeGlossarySvgMarkup(hasImg) : '';
+              const cardMediaHTML = inlineSvgCard
+                ? '<div class="w-full h-28 overflow-hidden rounded-lg border border-teal-200 mb-1.5 bg-slate-50 p-1.5 flex items-center justify-center [&_svg]:max-h-full [&_svg]:max-w-full [&_svg]:w-auto [&_svg]:h-auto">' + inlineSvgCard + '</div>'
+                : (hasImg ? '<img src="' + hasImg.replace(/"/g, '&quot;') + '" alt="' + (g.word || '').replace(/"/g, '&quot;') + '" class="w-full h-28 object-cover rounded-lg border border-teal-200 mb-1.5 cursor-pointer" onclick="window.open(this.src,\'_blank\')" onerror="this.style.display=\'none\'">' : '');
               return '<div class="bg-white p-3.5 rounded-xl border border-teal-100 shadow-2xs space-y-1.5">' +
-                imgBlock +
+                cardMediaHTML +
                 '<span class="font-black text-teal-900 text-sm block border-b border-slate-100 pb-1">' + (g.word || '') + '</span>' +
                 '<p class="text-slate-700 leading-relaxed">' + (g.definition || '') + '</p>' +
                 '</div>';

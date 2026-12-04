@@ -716,14 +716,15 @@ function openGlossaryCard(e, target, isFromWikiNav) {
     `;
   }
 
-  const trimmedImg = (img || '').trim();
-  const imgHTML = trimmedImg
-    ? (trimmedImg.startsWith('<svg')
-        ? `<div class="w-full overflow-hidden rounded-xl mb-3 bg-slate-100 border border-teal-200/60 max-h-48 p-2 flex items-center justify-center [&_svg]:max-h-44 [&_svg]:max-w-full [&_svg]:w-auto [&_svg]:h-auto">${trimmedImg}</div>`
-        : `<div class="w-full overflow-hidden rounded-xl mb-3 bg-slate-100 border border-teal-200/60 max-h-48 flex items-center justify-center cursor-pointer" onclick="window.open('${img.replace(/'/g, "\\'")}', '_blank')">
-        <img src="${escapeHtmlAttr(img)}" alt="${escapeHtmlAttr(word)}" class="max-h-48 w-auto object-contain rounded-xl" onerror="this.parentNode.style.display='none'">
-       </div>`)
-    : '';
+  const safeImg = (typeof normalizeGlossaryImageSrc === 'function') ? normalizeGlossaryImageSrc(img) : (img || '').trim();
+  const inlineSvgMarkup = (typeof decodeGlossarySvgMarkup === 'function') ? decodeGlossarySvgMarkup(safeImg) : '';
+  const imgHTML = inlineSvgMarkup
+    ? `<div class="w-full overflow-hidden rounded-xl mb-3 bg-slate-100 border border-teal-200/60 max-h-48 p-2 flex items-center justify-center [&_svg]:max-h-44 [&_svg]:max-w-full [&_svg]:w-auto [&_svg]:h-auto">${inlineSvgMarkup}</div>`
+    : (safeImg
+        ? `<div class="w-full overflow-hidden rounded-xl mb-3 bg-slate-100 border border-teal-200/60 max-h-48 flex items-center justify-center cursor-pointer" onclick="window.open('${safeImg.replace(/'/g, "\\'")}', '_blank')">
+        <img src="${escapeHtmlAttr(safeImg)}" alt="${escapeHtmlAttr(word)}" class="max-h-48 w-auto object-contain rounded-xl" onerror="this.parentNode.style.display='none'">
+       </div>`
+        : '');
 
   const linkedDef = renderDefinitionWithWikiLinks(def, word);
 
@@ -1254,7 +1255,7 @@ function setupHighlighterListeners() {
       if (entry) {
         glossaryLink.setAttribute('data-gloss-word', entry.word || entry.term || term);
         glossaryLink.setAttribute('data-gloss-def', entry.definition || '');
-        if (entry.image) glossaryLink.setAttribute('data-gloss-img', entry.image);
+        if (entry.image) glossaryLink.setAttribute('data-gloss-img', (typeof normalizeGlossaryImageSrc === 'function') ? normalizeGlossaryImageSrc(entry.image) : entry.image);
       }
 
       if (typeof openGlossaryCard === 'function') {

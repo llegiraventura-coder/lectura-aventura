@@ -517,6 +517,52 @@ Respon ÚNICAMENT amb un objecte JSON vàlid amb aquest format exacte:
       return prefix + String(num).padStart(5, '0');
     }
 
+    function ensureSvgXmlns(svgStr) {
+      if (!/^<svg\b[^>]*\bxmlns\s*=/i.test(svgStr)) {
+        return svgStr.replace(/^<svg(\s|>)/i, '<svg xmlns="http://www.w3.org/2000/svg"$1');
+      }
+      return svgStr;
+    }
+
+    function decodeGlossarySvgMarkup(raw) {
+      const s = (raw || '').trim();
+      if (!s) return '';
+      if (/^<svg[\s>]/i.test(s)) return ensureSvgXmlns(s);
+      if (/^data:image\/svg\+xml/i.test(s)) {
+        const commaIdx = s.indexOf(',');
+        if (commaIdx !== -1) {
+          let payload = s.slice(commaIdx + 1);
+          try {
+            if (/;base64$/i.test(s.slice(0, commaIdx))) {
+              payload = decodeURIComponent(escape(atob(payload)));
+            } else {
+              payload = decodeURIComponent(payload);
+              if (/^%3Csvg/i.test(payload)) payload = decodeURIComponent(payload);
+            }
+          } catch (e) {}
+          if (/^<svg[\s>]/i.test(payload.trim())) {
+            return ensureSvgXmlns(payload.trim());
+          }
+        }
+      }
+      return '';
+    }
+
+    function normalizeGlossaryImageSrc(raw) {
+      const s = (raw || '').trim();
+      if (!s) return '';
+      if (/^<svg[\s>]/i.test(s)) {
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ensureSvgXmlns(s));
+      }
+      if (/^data:image\/svg\+xml;charset=utf-8,/i.test(s)) {
+        const decodedSvg = decodeGlossarySvgMarkup(s);
+        if (decodedSvg) {
+          return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(decodedSvg);
+        }
+      }
+      return s;
+    }
+
     function scrollToGlossary(e) {
       if (e) e.preventDefault();
       const target = document.getElementById('glossary-section') || document.getElementById('glossari-section');
@@ -548,7 +594,7 @@ Respon ÚNICAMENT amb un objecte JSON vàlid amb aquest format exacte:
           word = entry.word || entry.term || word;
           linkEl.setAttribute('data-gloss-word', word);
           linkEl.setAttribute('data-gloss-def', def);
-          if (img) linkEl.setAttribute('data-gloss-img', img);
+          if (img) linkEl.setAttribute('data-gloss-img', normalizeGlossaryImageSrc(img));
         }
       }
 
@@ -573,14 +619,15 @@ Respon ÚNICAMENT amb un objecte JSON vàlid amb aquest format exacte:
         document.body.appendChild(overlay);
       }
 
-      const trimmedImg = (img || '').trim();
-      const imgHTML = trimmedImg
-        ? (trimmedImg.startsWith('<svg')
-            ? '<div class="w-full overflow-hidden rounded-xl mb-3 bg-slate-100 border border-teal-200/60 max-h-48 p-2 flex items-center justify-center [&_svg]:max-h-44 [&_svg]:max-w-full [&_svg]:w-auto [&_svg]:h-auto">' + trimmedImg + '</div>'
-            : '<div class="w-full overflow-hidden rounded-xl mb-3 bg-slate-100 border border-teal-200/60 max-h-48 flex items-center justify-center cursor-pointer" onclick="window.open(\'' + img.replace(/'/g, "\\'") + '\',\'_blank\')">' +
-              '<img src="' + img.replace(/"/g, '&quot;') + '" alt="' + word.replace(/"/g, '&quot;') + '" class="max-h-48 w-auto object-contain rounded-xl" onerror="this.parentNode.style.display=\'none\'">' +
-              '</div>')
-        : '';
+      const safeImg = normalizeGlossaryImageSrc(img);
+      const inlineSvgMarkup = decodeGlossarySvgMarkup(safeImg);
+      const imgHTML = inlineSvgMarkup
+        ? '<div class="w-full overflow-hidden rounded-xl mb-3 bg-slate-100 border border-teal-200/60 max-h-48 p-2 flex items-center justify-center [&_svg]:max-h-44 [&_svg]:max-w-full [&_svg]:w-auto [&_svg]:h-auto">' + inlineSvgMarkup + '</div>'
+        : (safeImg
+            ? '<div class="w-full overflow-hidden rounded-xl mb-3 bg-slate-100 border border-teal-200/60 max-h-48 flex items-center justify-center cursor-pointer" onclick="window.open(\'' + safeImg.replace(/'/g, "\\'") + '\',\'_blank\')">' +
+              '<img src="' + safeImg.replace(/"/g, '&quot;') + '" alt="' + word.replace(/"/g, '&quot;') + '" class="max-h-48 w-auto object-contain rounded-xl" onerror="this.parentNode.style.display=\'none\'">' +
+              '</div>'
+            : '');
 
       overlay.innerHTML = '<div class="relative bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-3 border border-teal-200">' +
         '<button onclick="closeGlossaryCard()" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center text-sm font-bold transition" aria-label="Tancar">' +
