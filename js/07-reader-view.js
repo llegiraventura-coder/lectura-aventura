@@ -421,8 +421,13 @@ async function renderReader(docId) {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             ${glossaryList.map(function(g) {
               const hasImg = g.image && g.image.trim();
+              const imgBlock = hasImg
+                ? (hasImg.startsWith('<svg')
+                    ? '<div class="w-full h-28 overflow-hidden rounded-lg border border-teal-200 mb-1.5 bg-slate-50 p-1.5 flex items-center justify-center [&_svg]:max-h-full [&_svg]:max-w-full [&_svg]:w-auto [&_svg]:h-auto">' + hasImg + '</div>'
+                    : '<img src="' + g.image.replace(/"/g, '&quot;') + '" alt="' + (g.word || '').replace(/"/g, '&quot;') + '" class="w-full h-28 object-cover rounded-lg border border-teal-200 mb-1.5 cursor-pointer" onclick="window.open(this.src,\'_blank\')" onerror="this.style.display=\'none\'">')
+                : '';
               return '<div class="bg-white p-3.5 rounded-xl border border-teal-100 shadow-2xs space-y-1.5">' +
-                (hasImg ? '<img src="' + g.image.replace(/"/g, '&quot;') + '" alt="' + (g.word || '').replace(/"/g, '&quot;') + '" class="w-full h-28 object-cover rounded-lg border border-teal-200 mb-1.5 cursor-pointer" onclick="window.open(this.src,\'_blank\')" onerror="this.style.display=\'none\'">' : '') +
+                imgBlock +
                 '<span class="font-black text-teal-900 text-sm block border-b border-slate-100 pb-1">' + (g.word || '') + '</span>' +
                 '<p class="text-slate-700 leading-relaxed">' + (g.definition || '') + '</p>' +
                 '</div>';

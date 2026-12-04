@@ -998,6 +998,11 @@ function addGlossaryField(item) {
   const div = document.createElement('div');
   div.className = "glossary-item bg-white p-2.5 rounded-xl border border-teal-200 shadow-2xs space-y-2";
 
+  const isSvg = gImg.trim().startsWith('<svg');
+  const previewInnerHTML = isSvg
+    ? '<div class="g-img-svg-preview h-8 w-12 overflow-hidden rounded-md border border-teal-200 bg-white flex items-center justify-center [&_svg]:max-h-full [&_svg]:max-w-full [&_svg]:w-auto [&_svg]:h-auto">' + gImg.trim() + '</div><img src="" alt="" class="g-img-preview hidden h-8 w-12 object-cover rounded-md border border-teal-200 cursor-pointer" onclick="window.open(this.src,\'_blank\')" onerror="this.parentNode.classList.add(\'hidden\')">'
+    : '<div class="g-img-svg-preview hidden h-8 w-12 overflow-hidden rounded-md border border-teal-200 bg-white flex items-center justify-center [&_svg]:max-h-full [&_svg]:max-w-full [&_svg]:w-auto [&_svg]:h-auto"></div><img src="' + escapeHtmlAttr(gImg) + '" alt="" class="g-img-preview h-8 w-12 object-cover rounded-md border border-teal-200 cursor-pointer" onclick="window.open(this.src,\'_blank\')" onerror="this.parentNode.classList.add(\'hidden\')">';
+
   div.innerHTML = '<div class="flex items-center gap-2">' +
     '<input type="text" value="' + escapeHtmlAttr(gWord) + '" placeholder="' + (isEn() ? 'Word or Concept' : 'Mot o Concepte') + '" class="g-word w-1/3 p-1.5 border border-slate-300 rounded-lg text-xs font-bold text-teal-900 outline-none">' +
     '<input type="text" value="' + escapeHtmlAttr(gDef) + '" placeholder="' + (isEn() ? 'Short and simple definition...' : 'Definició breu i senzilla...') + '" class="g-def flex-1 p-1.5 border border-slate-300 rounded-lg text-xs outline-none">' +
@@ -1005,9 +1010,9 @@ function addGlossaryField(item) {
     '</div>' +
     '<div class="flex items-center gap-2">' +
     '<i class="fa-solid fa-image text-teal-500 text-xs shrink-0"></i>' +
-    '<input type="text" value="' + escapeHtmlAttr(gImg) + '" placeholder="' + (isEn() ? 'Optional image URL (https://...)' : 'URL imatge opcional (https://...)') + '" class="g-img flex-1 p-1.5 border border-slate-200 rounded-lg text-xs outline-none text-slate-600" oninput="updateGlossaryImagePreview(this)">' +
+    '<input type="text" value="' + escapeHtmlAttr(gImg) + '" placeholder="' + (isEn() ? 'Optional image URL (https://...) or <svg...>' : 'URL imatge opcional (https://...) o <svg...>') + '" class="g-img flex-1 p-1.5 border border-slate-200 rounded-lg text-xs outline-none text-slate-600" oninput="updateGlossaryImagePreview(this)">' +
     '<div class="g-img-preview-wrap shrink-0 ' + (gImg ? '' : 'hidden') + '">' +
-    '<img src="' + escapeHtmlAttr(gImg) + '" alt="" class="g-img-preview h-8 w-12 object-cover rounded-md border border-teal-200 cursor-pointer" onclick="window.open(this.src,\'_blank\')" onerror="this.parentNode.classList.add(\'hidden\')">' +
+    previewInnerHTML +
     '</div>' +
     '</div>';
 
@@ -1019,12 +1024,27 @@ function updateGlossaryImagePreview(input) {
   if (!item) return;
   const wrap = item.querySelector('.g-img-preview-wrap');
   const img = item.querySelector('.g-img-preview');
+  const svgWrap = item.querySelector('.g-img-svg-preview');
   const url = input.value.trim();
   if (!url) {
     if (wrap) wrap.classList.add('hidden');
     return;
   }
+  if (url.startsWith('<svg')) {
+    if (img) img.classList.add('hidden');
+    if (svgWrap) {
+      svgWrap.innerHTML = url;
+      svgWrap.classList.remove('hidden');
+    }
+    if (wrap) wrap.classList.remove('hidden');
+    return;
+  }
+  if (svgWrap) {
+    svgWrap.innerHTML = '';
+    svgWrap.classList.add('hidden');
+  }
   if (img) {
+    img.classList.remove('hidden');
     img.src = url;
     img.onerror = function() { wrap.classList.add('hidden'); };
     img.onload = function() { wrap.classList.remove('hidden'); };

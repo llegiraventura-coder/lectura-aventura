@@ -573,10 +573,13 @@ Respon ÚNICAMENT amb un objecte JSON vàlid amb aquest format exacte:
         document.body.appendChild(overlay);
       }
 
-      const imgHTML = img
-        ? '<div class="w-full overflow-hidden rounded-xl mb-3 bg-slate-100 border border-teal-200/60 max-h-48 flex items-center justify-center cursor-pointer" onclick="window.open(\'' + img.replace(/'/g, "\\'") + '\',\'_blank\')">' +
-          '<img src="' + img.replace(/"/g, '&quot;') + '" alt="' + word.replace(/"/g, '&quot;') + '" class="max-h-48 w-auto object-contain rounded-xl" onerror="this.parentNode.style.display=\'none\'">' +
-          '</div>'
+      const trimmedImg = (img || '').trim();
+      const imgHTML = trimmedImg
+        ? (trimmedImg.startsWith('<svg')
+            ? '<div class="w-full overflow-hidden rounded-xl mb-3 bg-slate-100 border border-teal-200/60 max-h-48 p-2 flex items-center justify-center [&_svg]:max-h-44 [&_svg]:max-w-full [&_svg]:w-auto [&_svg]:h-auto">' + trimmedImg + '</div>'
+            : '<div class="w-full overflow-hidden rounded-xl mb-3 bg-slate-100 border border-teal-200/60 max-h-48 flex items-center justify-center cursor-pointer" onclick="window.open(\'' + img.replace(/'/g, "\\'") + '\',\'_blank\')">' +
+              '<img src="' + img.replace(/"/g, '&quot;') + '" alt="' + word.replace(/"/g, '&quot;') + '" class="max-h-48 w-auto object-contain rounded-xl" onerror="this.parentNode.style.display=\'none\'">' +
+              '</div>')
         : '';
 
       overlay.innerHTML = '<div class="relative bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-3 border border-teal-200">' +
