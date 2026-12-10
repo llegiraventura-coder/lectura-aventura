@@ -1486,6 +1486,31 @@ async function applyBulkAssignToGroup() {
   }
 }
 
+function getWpmSemaphoreStyle(wpm) {
+  if (wpm <= 150) {
+    return {
+      text: 'text-emerald-700',
+      badge: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+      box: 'bg-emerald-50 border-emerald-200',
+      icon: 'text-emerald-600'
+    };
+  }
+  if (wpm <= 300) {
+    return {
+      text: 'text-amber-900',
+      badge: 'bg-amber-100 text-amber-900 border-amber-300',
+      box: 'bg-amber-50 border-amber-300',
+      icon: 'text-amber-700'
+    };
+  }
+  return {
+    text: 'text-rose-800',
+    badge: 'bg-rose-100 text-rose-800 border-rose-300',
+    box: 'bg-rose-50 border-rose-200',
+    icon: 'text-rose-600'
+  };
+}
+
 function toggleStudentReadingsAccordion(studentUid) {
   const detailRow = document.getElementById('student-readings-row-' + studentUid);
   const chevron = document.getElementById('student-readings-chevron-' + studentUid);
@@ -1895,8 +1920,9 @@ function renderStudentTrackingPanelContent() {
             ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
             : (pct >= 50 ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-rose-100 text-rose-800 border-rose-300');
 
-          const wpmBadgeText = (histInfo.wpm !== undefined && histInfo.wpm !== null)
-            ? (' · <span title="' + (histInfo.readingSeconds ? (histInfo.readingSeconds + 's · ' + (histInfo.wordCount || 0) + ' ' + (isEn() ? 'words' : 'paraules')) : '') + '">⚡ ' + histInfo.wpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>')
+          const wpmStyle = (histInfo.wpm !== undefined && histInfo.wpm !== null) ? getWpmSemaphoreStyle(histInfo.wpm) : null;
+          const wpmBadgeText = wpmStyle
+            ? (' · <span class="inline-flex items-center px-1.5 py-0.2 rounded border text-[10px] font-extrabold ' + wpmStyle.badge + '" title="' + (histInfo.readingSeconds ? (histInfo.readingSeconds + 's · ' + (histInfo.wordCount || 0) + ' ' + (isEn() ? 'words' : 'paraules')) : '') + '">⚡ ' + histInfo.wpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>')
             : '';
 
           scoreBadgeHTML = '<span class="text-[11px] font-black px-2 py-0.5 rounded-md border ' + badgeTone + '">' +
@@ -1958,9 +1984,10 @@ function renderStudentTrackingPanelContent() {
       const validWpms = studentDoneEntries.filter(function(h) { return typeof h.wpm === 'number' && h.wpm > 0; }).map(function(h) { return h.wpm; });
       const avgWpm = validWpms.length > 0 ? Math.round(validWpms.reduce(function(a, b) { return a + b; }, 0) / validWpms.length) : null;
 
+      const avgWpmStyle = avgWpm ? getWpmSemaphoreStyle(avgWpm) : null;
       studentTableSummaryHTML = '<div class="text-[10px] text-slate-500 font-bold mt-1 flex items-center justify-center gap-1 flex-wrap">' +
         '<span title="' + (isEn() ? 'Average accuracy' : 'Mitjana encert') + '">' + avgPct + '% ' + (isEn() ? 'acc.' : 'encert') + '</span>' +
-        (avgWpm ? ('<span class="text-slate-300">·</span><span class="text-indigo-600 font-extrabold" title="' + (isEn() ? 'Average reading speed' : 'Velocitat lectora mitjana') + '"><i class="fa-solid fa-gauge-high text-[9px]"></i> ' + avgWpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>') : '') +
+        (avgWpm ? ('<span class="text-slate-300">·</span><span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded border font-extrabold ' + avgWpmStyle.badge + '" title="' + (isEn() ? 'Average reading speed' : 'Velocitat lectora mitjana') + '"><i class="fa-solid fa-gauge-high text-[9px]"></i> ' + avgWpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>') : '') +
         '</div>';
     }
 

@@ -163,7 +163,7 @@
               rowCells += '<td class="p-1.5 text-center border-r border-slate-100">' +
                 '<button type="button" onclick="openStudentReadingBreakdownModal(\'' + student.id + '\',\'' + rId + '\')" class="inline-flex flex-col items-center justify-center rounded-lg px-2 py-1 border ' + sc.bg + ' ' + sc.border + ' min-w-[70px] cursor-pointer hover:opacity-80 hover:shadow-sm transition" title="' + escapeHtmlAttr((student.displayName || '') + ' · ' + (readingsCatalogMap[rId] ? readingsCatalogMap[rId].title : rId)) + '">' +
                 '<span class="text-sm font-black ' + sc.text + '">' + result.pct + '%</span>' +
-                (result.wpm ? '<span class="text-[10px] font-bold text-slate-500 mt-0.5"><i class=\'fa-solid fa-gauge-high text-[9px]\'></i> ' + result.wpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>' : '') +
+                (result.wpm ? '<span class="inline-flex items-center gap-0.5 text-[10px] font-extrabold px-1.5 py-0.2 rounded border mt-0.5 ' + getWpmSemaphoreStyle(result.wpm).badge + '"><i class=\'fa-solid fa-gauge-high text-[9px]\'></i> ' + result.wpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>' : '') +
                 '</button>' +
               '</td>';
             } else {
@@ -184,7 +184,7 @@
               '<div class="inline-flex flex-col items-center justify-center rounded-lg px-2 py-1 border ' + sc.bg + ' ' + sc.border + ' min-w-[70px]">' +
               '<span class="text-sm font-black ' + sc.text + '">' + avgPct + '%</span>' +
               progressRatioHTML +
-              (avgWpm ? '<span class="text-[10px] font-bold text-slate-500 mt-0.5"><i class=\'fa-solid fa-gauge-high text-[9px]\'></i> ' + avgWpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>' : '') +
+              (avgWpm ? '<span class="inline-flex items-center gap-0.5 text-[10px] font-extrabold px-1.5 py-0.2 rounded border mt-0.5 ' + getWpmSemaphoreStyle(avgWpm).badge + '"><i class=\'fa-solid fa-gauge-high text-[9px]\'></i> ' + avgWpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>' : '') +
               '</div>' +
             '</td>';
           } else {
@@ -217,7 +217,7 @@
             tfootCells += '<td class="p-1.5 text-center border-r border-indigo-800 bg-indigo-900">' +
               '<div class="inline-flex flex-col items-center justify-center rounded-lg px-2 py-1 border ' + sc.bg + ' ' + sc.border + ' min-w-[70px]">' +
               '<span class="text-sm font-black ' + sc.text + '">' + avg + '%</span>' +
-              (avgW ? '<span class="text-[10px] font-bold text-slate-500 mt-0.5"><i class=\'fa-solid fa-gauge-high text-[9px]\'></i> ' + avgW + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>' : '') +
+              (avgW ? '<span class="inline-flex items-center gap-0.5 text-[10px] font-extrabold px-1.5 py-0.2 rounded border mt-0.5 ' + getWpmSemaphoreStyle(avgW).badge + '"><i class=\'fa-solid fa-gauge-high text-[9px]\'></i> ' + avgW + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>' : '') +
               '</div>' +
             '</td>';
           } else {
@@ -233,7 +233,7 @@
           tfootCells += '<td class="p-1.5 text-center bg-indigo-900 border-l border-indigo-800">' +
             '<div class="inline-flex flex-col items-center justify-center rounded-lg px-2 py-1 border ' + sc.bg + ' ' + sc.border + ' min-w-[70px]">' +
             '<span class="text-sm font-black ' + sc.text + '">' + grandAvgPct + '%</span>' +
-            (grandAvgWpm ? '<span class="text-[10px] font-bold text-slate-500 mt-0.5"><i class=\'fa-solid fa-gauge-high text-[9px]\'></i> ' + grandAvgWpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>' : '') +
+            (grandAvgWpm ? '<span class="inline-flex items-center gap-0.5 text-[10px] font-extrabold px-1.5 py-0.2 rounded border mt-0.5 ' + getWpmSemaphoreStyle(grandAvgWpm).badge + '"><i class=\'fa-solid fa-gauge-high text-[9px]\'></i> ' + grandAvgWpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</span>' : '') +
             '</div>' +
           '</td>';
         } else {
@@ -686,10 +686,11 @@ function openStudentReadingBreakdownModal(studentUid, readingId) {
           const secsR  = secs % 60;
           const timeStr = secs > 0 ? (mins > 0 ? mins + 'min ' + secsR + 's' : secsR + 's') : '';
           const words   = hist.wordCount || 0;
-          globalSummary += '<div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 mb-4 flex items-center gap-3">' +
-            '<i class="fa-solid fa-gauge-high text-2xl text-indigo-600"></i>' +
+          const wpmStyle = getWpmSemaphoreStyle(hist.wpm);
+          globalSummary += '<div class="' + wpmStyle.box + ' border rounded-xl p-3 mb-4 flex items-center gap-3">' +
+            '<i class="fa-solid fa-gauge-high text-2xl ' + wpmStyle.icon + '"></i>' +
             '<div>' +
-              '<div class="text-base font-black text-indigo-800">' + hist.wpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</div>' +
+              '<div class="text-base font-black ' + wpmStyle.text + '">' + hist.wpm + ' ' + (isEn() ? 'WPM' : 'PPM') + '</div>' +
               '<div class="text-[11px] text-slate-500 font-bold">' + (isEn() ? 'Silent reading speed' : 'Velocitat lectora silenciosa') +
               (timeStr ? ' · ' + timeStr : '') + (words ? ' · ' + words + ' ' + (isEn() ? 'words' : 'paraules') : '') + '</div>' +
             '</div>' +
