@@ -346,6 +346,13 @@
                 <span class="flex items-center gap-1.5 text-slate-400">— ${isEn() ? 'Not completed' : 'No realitzada'}</span>
                 ${isAssignedView ? `<span class="flex items-center gap-1.5 text-indigo-700"><span class="inline-block px-1.5 py-0.2 rounded-full bg-indigo-100 border border-indigo-200 font-black">+N</span> ${isEn() ? 'Extra readings outside assignment' : 'Lectures lliures fora de l\'assignació'}</span>` : ''}
               </div>
+
+              <!-- LLEGENDA PPM -->
+              <div class="flex items-center gap-4 flex-wrap text-xs font-bold">
+                <span class="flex items-center gap-1.5"><span class="inline-block w-4 h-4 rounded bg-emerald-100 border border-emerald-300"></span>${isEn() ? 'Comprehensive reading (≤150 WPM)' : 'Lectura comprensiva (≤150 PPM)'}</span>
+                <span class="flex items-center gap-1.5"><span class="inline-block w-4 h-4 rounded bg-amber-100 border border-amber-300"></span>${isEn() ? 'Medium pace (151-300 WPM)' : 'Ritme mitjà (151-300 PPM)'}</span>
+                <span class="flex items-center gap-1.5"><span class="inline-block w-4 h-4 rounded bg-rose-100 border border-rose-300"></span>${isEn() ? 'Fast reading (>300 WPM)' : 'Lectura ràpida (>300 PPM)'}</span>
+              </div>
             ` : ''}
           </div>
         `;
