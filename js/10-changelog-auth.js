@@ -908,7 +908,7 @@ function renderChangelogPage() {
             </div>
             <div class="text-left font-mono">
               <span class="block text-[9px] uppercase font-bold text-amber-300/80 tracking-wider">${isEn() ? 'Active Edition' : 'Edició Vigent'}</span>
-              <span class="text-xs font-black text-amber-100">v0.53.0</span>
+              <span class="text-xs font-black text-amber-100">v0.53.1</span>
             </div>
           </div>
         </div>
